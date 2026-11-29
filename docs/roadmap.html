@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>firms-client roadmap</title>
-  <meta name="description" content="Where firms-client goes next: the foundations it needs, and the AI features built on them: an MCP server, a learned static-source mask for near-real-time data, fire events, anomaly detection and grounded alert bulletins.">
+  <meta name="description" content="Where firms-client goes next: the foundations it needs, and the AI features built on them: answers for assistants, a learned static-source mask for near-real-time data, fire events, anomaly detection and grounded alert bulletins.">
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔥</text></svg>">
   <link rel="stylesheet" href="style.css">
 </head>
@@ -50,7 +50,7 @@
     <p class="eyebrow">Principles</p>
     <h2>What does not change</h2>
     <div class="grid">
-      <div class="card"><h3><span class="icon">🪶</span>The core stays light</h3><p><code>firms-client</code> keeps one dependency. ML and LLM features live in optional extras (<code>firms-client[ml]</code>) or sibling packages (<code>firms-mcp</code>), never in the import path of someone who only wants a CSV.</p></div>
+      <div class="card"><h3><span class="icon">🪶</span>The core stays light</h3><p><code>firms-client</code> keeps one dependency. ML and LLM features live in optional extras (<code>firms-client[ml]</code>) or sibling packages (a tool server for assistants), never in the import path of someone who only wants a CSV.</p></div>
       <div class="card"><h3><span class="icon">🧮</span>Code counts, models narrate</h3><p>Every number an LLM shows comes from a function with a test. The model chooses tools and writes prose; it never sums detections in its head.</p></div>
       <div class="card"><h3><span class="icon">🔍</span>Honest about the data</h3><p>FIRMS is presence-only, and <code>type</code> is missing in near-real-time data. Every feature says what it cannot see, as the README already does.</p></div>
       <div class="card"><h3><span class="icon">📏</span>Measured, not vibes</h3><p>Every model ships with its evaluation: held-out years, per-class precision and recall, and the Italian archive as a fixed benchmark.</p></div>
@@ -62,7 +62,7 @@
     <h2>Four releases</h2>
     <div class="phases">
       <div class="phase"><span class="v">v0.3</span><h3>Foundations</h3><ul><li>✅ opt-in retries for 429 / 5xx</li><li>✅ area API over long date ranges</li><li>✅ keep every CSV column</li><li>✅ <code>firms</code> command line</li></ul></div>
-      <div class="phase"><span class="v">v0.4</span><h3>AI-ready</h3><ul><li>✅ <code>summarize()</code>: compact stats for LLMs</li><li>✅ fire events (spatio-temporal clusters)</li><li>✅ <code>firms-mcp</code> server</li><li>✅ <code>llms.txt</code> (on this site)</li></ul></div>
+      <div class="phase"><span class="v">v0.4</span><h3>AI-ready</h3><ul><li>✅ <code>summarize()</code>: compact stats for LLMs</li><li>✅ fire events (spatio-temporal clusters)</li><li>✅ answers for assistants (<code>firms_client.answers</code>)</li><li>✅ <code>llms.txt</code> (on this site)</li></ul></div>
       <div class="phase"><span class="v">v0.5</span><h3>Learned filters</h3><ul><li>✅ static-source mask from the archives</li><li>✅ anomaly vs the historical baseline</li><li><code>type</code> classifier for new sources</li></ul></div>
       <div class="phase"><span class="v">v1.0</span><h3>Answers</h3><ul><li>✅ grounded alert bulletins</li><li>✅ crop burning vs wildfire, with land cover</li><li>training sets for fire-risk models</li></ul></div>
     </div>
@@ -86,7 +86,7 @@
     <div class="feature" id="retries">
       <h3>🔁 Opt-in retries and rate limits</h3>
       <div class="meta"><span class="tag">v0.3</span><span class="tag">small</span><span class="tag hi">✓ shipped</span></div>
-      <p>An MCP server or an agent calls the area API far more often than a person does. A <code>RetryPolicy</code> for 429 and 5xx with backoff and <code>Retry-After</code>, as in egms-client, opt-in so that <em>your client's</em> retries still win.</p>
+      <p>An assistant calls the area API far more often than a person does. A <code>RetryPolicy</code> for 429 and 5xx with backoff and <code>Retry-After</code>, as in egms-client, opt-in so that <em>your client's</em> retries still win.</p>
     </div>
 
     <div class="feature" id="windows">
@@ -129,24 +129,23 @@
       <p>A national VIIRS year is 23,000 rows: pasting it into a prompt is expensive and the model will miscount it. <code>summarize()</code> returns a small, deterministic, JSON-serialisable digest: counts by type and month, top events by FRP, the hottest cells, what was filtered out and why, and the data's caveats.</p>
 <pre><code>digest = summarize(rows, top_events=10, top_cells=5)
 json.dumps(digest)  <span class="c"># 3.9 KB instead of a 1.8 MB CSV, for Italy 2025: the context for any LLM call</span></code></pre>
-      <p>It is the building block of the MCP server and the bulletins, and it is useful without any AI at all.</p>
+      <p>It is the building block of the answers for assistants and the bulletins, and it is useful without any AI at all.</p>
     </div>
 
-    <div class="feature" id="mcp">
-      <h3>🤖 <code>firms-mcp</code>: FIRMS as tools for agents</h3>
+    <div class="feature" id="answers">
+      <h3>🤖 <code>firms_client.answers</code>: FIRMS for assistants</h3>
       <div class="meta"><span class="tag ai">agents</span><span class="tag">v0.4</span><span class="tag">medium</span><span class="tag hi">✓ shipped</span></div>
-      <p>A <a href="https://modelcontextprotocol.io/">Model Context Protocol</a> server, as a sibling package, so Claude Desktop, Claude Code or any MCP client can answer "how many vegetation fires were there in Sicily last July, and how does that compare with 2017?" without writing code.</p>
-<pre><code>pip install <span class="s">'firms-client[mcp]'</span>
-claude mcp add firms -e FIRMS_MAP_KEY=your-key -- firms-mcp</code></pre>
+      <p>So that an assistant can answer "how many vegetation fires were there in Sicily last July, and how does that compare with 2017?" with numbers computed by code. The library holds data only: the tool server lives in another package, and builds each tool with one call to these functions. Until 0.11 it was a server here (<code>firms-mcp</code>); since 0.12 it is plain Python.</p>
       <ul>
-        <li><code>fire_history(country, product, first_year, last_year, bbox)</code>: detections and fires per year, from the cached archives;</li>
-        <li><code>archive_digest(country, year, product, bbox)</code>: one year, by type and month, largest events, hottest cells;</li>
-        <li><code>area_digest(bbox, source, days | start+end, mask_country)</code>: near-real-time data, with the static-source mask applied;</li>
-        <li><code>season_anomaly(country, year, month, bbox)</code>: rank, percentile and robust z against the other years;</li>
-        <li><code>export_geojson(country, year, filename, …)</code>: a file the user can open in QGIS;</li>
-        <li>resources: <code>firms://guide</code> (the traps) and <code>firms://attribution</code>.</li>
+        <li><code>fire_history(client, country, …)</code>: detections and fires per year, from the cached archives;</li>
+        <li><code>archive_digest(client, country, year, …)</code>: one year, by type and month, largest events, hottest cells;</li>
+        <li><code>area_digest(client, bbox, …, mask_country)</code>: near-real-time data, with the static-source mask applied;</li>
+        <li><code>season_digest(client, country, year, month, …)</code>: rank, percentile and robust z against the other years;</li>
+        <li><code>export_geojson(client, country, year, filename, …)</code>: a file the user can open in QGIS;</li>
+        <li><code>fires_in_area</code>, <code>event_facts</code>, <code>trust_at</code>, <code>detection_odds</code> and <code>check_answer</code>: answers as facts, and the check of a text written from them;</li>
+        <li><code>ANSWER_RULES</code>: the traps, and the NASA acknowledgement, as the model's instructions.</li>
       </ul>
-      <p>Every tool returns <code>summarize()</code>-sized output, never raw rows. The MAP_KEY stays in the server's environment; the model never sees it.</p>
+      <p>Every function returns <code>summarize()</code>-sized output, never raw rows. The MAP_KEY stays in the server's environment; the model never sees it.</p>
     </div>
 
     <div class="feature" id="static-mask">
@@ -235,7 +234,7 @@ draft.grounded  <span class="c"># False if a number or a place is not in the fac
         <tbody>
           <tr><td><a href="#static-mask">Static-source mask</a></td><td>★★★</td><td>medium</td><td>archives, columns</td><td>core ✅</td></tr>
           <tr><td><a href="#summarize"><code>summarize()</code></a></td><td>★★★</td><td>small</td><td>events</td><td>core ✅</td></tr>
-          <tr><td><a href="#mcp"><code>firms-mcp</code></a></td><td>★★★</td><td>medium</td><td>summarize, retries, windows</td><td>extra <code>[mcp]</code> ✅</td></tr>
+          <tr><td><a href="#answers"><code>firms_client.answers</code></a></td><td>★★★</td><td>medium</td><td>summarize, retries, windows</td><td>core ✅</td></tr>
           <tr><td><a href="#events">Fire events</a></td><td>★★★</td><td>medium</td><td>—</td><td>core ✅</td></tr>
           <tr><td><a href="#anomaly">Anomaly vs baseline</a></td><td>★★</td><td>small</td><td>archives</td><td>core ✅</td></tr>
           <tr><td><a href="#retries">Retries</a>, <a href="#windows">windows</a>, <a href="#columns">columns</a></td><td>★★</td><td>small</td><td>—</td><td>core ✅</td></tr>
@@ -247,7 +246,7 @@ draft.grounded  <span class="c"># False if a number or a place is not in the fac
         </tbody>
       </table>
     </div>
-    <p>Done in this order: <strong>columns → events → static mask → summarize → firms-mcp</strong>. firms-client now answers the question it was built for, "is something burning in my area right now?", without the steelworks, and an agent can ask it in plain words. Then the bulletins. Next: <strong>training sets → classifier</strong>.</p>
+    <p>Done in this order: <strong>columns → events → static mask → summarize → answers for assistants</strong>. firms-client now answers the question it was built for, "is something burning in my area right now?", without the steelworks, and an agent can ask it in plain words. Then the bulletins. Next: <strong>training sets → classifier</strong>.</p>
   </section>
 
   <section id="risks">
@@ -261,9 +260,9 @@ draft.grounded  <span class="c"># False if a number or a place is not in the fac
           <tr><td>"No fire detected" read as "no fire"</td><td>Every summary and tool result carries the presence-only caveat and, when known, cloud or overpass gaps.</td></tr>
           <tr><td>A learned mask hides a real fire next to a factory</td><td>The mask lowers a score, it does not delete; events with high FRP or growth near a masked cell are kept and flagged.</td></tr>
           <tr><td>A model trained on Italy fails elsewhere</td><td>Per-region model cards, cross-country validation, and the rule-based mask as the fallback.</td></tr>
-          <tr><td>Agents exhaust the MAP_KEY's transaction limit</td><td>Retries with backoff, a short-lived cache in the MCP server, and long ranges served from the SP archives.</td></tr>
+          <tr><td>Agents exhaust the MAP_KEY's transaction limit</td><td>Retries with backoff, the archives cached on disk, and long ranges served from the SP archives.</td></tr>
           <tr><td>The core grows heavy</td><td>Extras and sibling packages; CI checks that <code>import firms_client</code> pulls in only <code>httpx</code>.</td></tr>
-          <tr><td>NASA attribution lost downstream</td><td>The acknowledgement text as an MCP resource and in every generated bulletin and export.</td></tr>
+          <tr><td>NASA attribution lost downstream</td><td>The acknowledgement text in <code>ANSWER_RULES</code> and in every generated bulletin and export.</td></tr>
         </tbody>
       </table>
     </div>

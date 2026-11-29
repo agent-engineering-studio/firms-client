@@ -5,7 +5,7 @@ i fuochi attivi visti dai satelliti, e li rende usabili da chiunque. Questa
 pagina è per un ente che vuole usarlo: che cosa trova pronto, che cosa resta a
 lui, e come il progetto entra nel Catalogo del software di Developers Italia.
 
-firms-client è una libreria Python con riga di comando e un server MCP, e
+firms-client è una libreria Python con riga di comando, e
 una **pagina per il sito del Comune** che si installa con Docker.
 
 ## Che cosa trova pronto
@@ -22,8 +22,8 @@ una **pagina per il sito del Comune** che si installa con Docker.
   99,3 % delle rilevazioni statiche e scarta per errore il 3,0 % degli incendi.
 - **Eventi**, riassunti, l'**anomalia della stagione** rispetto agli anni
   passati, e se a bruciare sono **campi o bosco**.
-- Un **server MCP** perché un assistente AI risponda con i numeri dei dati,
-  citando la fonte.
+- **Risposte come dati**, con le regole per leggerle, perché un assistente AI
+  risponda con i numeri dei dati, citando la fonte.
 - Una **pagina per il sito del Comune**, con Bootstrap Italia, in italiano e
   in inglese: i fuochi visti negli ultimi giorni e in ogni anno d'archivio
   nell'area del Comune, quanto fidarsi di una rilevazione in un punto, e
@@ -122,7 +122,8 @@ Il progetto dà il software. Queste cose sono di chi lo usa.
 ## Intelligenza artificiale
 
 I numeri della libreria sono calcolati dai dati con codice aperto e
-verificato. Il server MCP dà a un assistente AI riassunti, non righe grezze, e
+verificato. Le funzioni di `firms_client.answers` danno a un assistente AI
+riassunti, non righe grezze, e
 le bozze di bollettino passano un controllo: ogni numero e ogni luogo devono
 venire dai fatti, altrimenti la bozza viene respinta. Un bollettino resta
 sempre una bozza per una persona. La classe di rischio, la valutazione

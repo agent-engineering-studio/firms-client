@@ -6,6 +6,45 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-11-29
+
+The library handles data only: a tool server for assistants lives in another
+package and calls the functions below, one call per tool.
+
+### Removed
+
+- **The MCP server**: `firms_client.mcp_server` (`build_server`, `main`,
+  `GUIDE`, the `firms://guide` and `firms://attribution` resources), the
+  `firms-mcp` console script, the `mcp` extra (and its only dependency,
+  `mcp`), the `mcp` service and profile of `compose.yaml`, `FIRMS_MCP_PORT`,
+  the MCP line of `make up`, and the MCP sections of the README, the site,
+  the roadmap, `llms.txt`, the skill and `publiccode.yml`. `make up` now
+  starts the page and the notebooks.
+
+### Added
+
+- `firms_client.answers`: what the server's tools did, as typed public
+  functions returning JSON-ready dicts, under the tools' names:
+  `fire_history`, `archive_digest`, `area_digest`, `export_geojson`,
+  `fires_in_area`, `event_facts`, `trust_at`, `detection_odds`,
+  `check_answer`, and `season_digest` (the `season_anomaly` tool: that name
+  stays the one of `firms_client.anomaly`). Around them: `answer_client()`
+  (the HTTP client the tools used, 120 s timeout), `require_map_key()` (the
+  MAP_KEY from `FIRMS_MAP_KEY`, or a `FirmsError` saying how to get one),
+  `parse_bbox()`, `failure_message()` and `ANTICIPATED` (the errors whose
+  message is meant for the asker, as the server passed them on),
+  `export_directory()` and `ENV_EXPORT_DIR`, the `Product` and `Source`
+  types. All exported from `firms_client` too. No new dependency: the land
+  cover still needs the `landcover` extra.
+- `ANSWER_RULES`: the server's instructions, for whoever builds an assistant
+  or a tool server on these functions.
+
+### Changed
+
+- `area_digest(client, bbox, *, map_key=None, …)`: the key is a keyword and
+  defaults to `require_map_key()` (it was `area_digest(client, map_key,
+  bbox)` in `mcp_server`). `event_facts(places=None)` is accepted.
+
 ## [0.11.0] - 2026-11-28
 
 ### Added

@@ -5,8 +5,8 @@
     uv run python -m benchmarks.run --check     # CI: fail on any change from results.json
     uv run python -m benchmarks.run --markdown  # the table for the README
 
-Every check measures one number with the library, the way a user (or the
-MCP server) would get it, and compares it with the range its source gives.
+Every check measures one number with the library, the way a user (or an
+assistant) would get it, and compares it with the range its source gives.
 """
 
 from __future__ import annotations

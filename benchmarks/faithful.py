@@ -1,8 +1,9 @@
 """How faithfully a text quotes the facts: numbers invented, swapped, rounded wrong, or unmeasured.
 
-The MCP tools answer with facts (:mod:`firms_client.facts`); a model turns
-them into words. :func:`firms_client.check.check_text` refuses a number that
-is not in the facts. A model writes its own sentences: this set measures
+The answers for an assistant (:mod:`firms_client.answers`) are facts
+(:mod:`firms_client.facts`); a model turns them into words.
+:func:`firms_client.check.check_text` refuses a number that is not in the
+facts. A model writes its own sentences: this set measures
 what it does with the numbers.
 
     uv run python -m benchmarks.faithful score            # the table: no key, no network

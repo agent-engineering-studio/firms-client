@@ -1,6 +1,6 @@
 [project]
 name = "firms-client"
-version = "0.11.0"
+version = "0.12.0"
 description = "Client for NASA FIRMS active fires: open per-country archives, NRT area API, detection types"
 readme = "README.md"
 keywords = ["firms", "nasa", "wildfire", "active fire", "hotspot", "modis", "viirs", "remote sensing"]
@@ -27,7 +27,6 @@ dependencies = [
 
 [project.scripts]
 firms = "firms_client.cli:main"
-firms-mcp = "firms_client.mcp_server:main"
 
 [project.urls]
 Homepage = "https://agentengineering.it/firms-client/"
@@ -36,9 +35,6 @@ Issues = "https://github.com/agent-engineering-studio/firms-client/issues"
 Changelog = "https://github.com/agent-engineering-studio/firms-client/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
-mcp = [
-    "mcp>=2.3,<3",
-]
 claude = [
     "anthropic>=2.4,<3",
 ]

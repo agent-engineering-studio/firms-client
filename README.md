@@ -208,56 +208,48 @@ FRP: max 420.84 MW, total 148141 MW
 
 The command line retries on 429, 5xx and dropped connections.
 
-### 5. Or ask an agent: the MCP server
+### 5. Answers for an assistant
 
-`firms-mcp` exposes FIRMS as tools over the
-[Model Context Protocol](https://modelcontextprotocol.io/), for Claude Code,
-Claude Desktop or any MCP client:
+The library has no tool server of its own: `firms_client.answers` holds what
+an assistant needs, as plain async functions that return JSON-ready dicts of
+a few kilobytes, never raw rows, so the numbers an agent quotes are computed
+here. Whoever builds an assistant or a tool server (MCP or any other) turns
+each one into a tool with one call, under the same name, and gives the model
+`ANSWER_RULES` as its instructions:
 
-```bash
-pip install 'firms-client[mcp]'
+```python
+from firms_client import ANSWER_RULES, answer_client, failure_message, fire_history
 
-# Claude Code
-claude mcp add firms -e FIRMS_MAP_KEY=your-key -- firms-mcp
+async with answer_client() as client:  # httpx.AsyncClient, 120 s timeout
+    try:
+        await fire_history(client, "Italy", bbox=[12.4, 37.5, 15.7, 38.4])
+    except Exception as error:
+        message = failure_message(error)  # FirmsError, ValueError: for the asker
+        if message is None:
+            raise  # anything else is a bug
 ```
 
-```json
-{
-  "mcpServers": {
-    "firms": {
-      "command": "uvx",
-      "args": ["--from", "firms-client[mcp]", "firms-mcp"],
-      "env": { "FIRMS_MAP_KEY": "your-key" }
-    }
-  }
-}
-```
-
-That is Claude Desktop's `claude_desktop_config.json`. The MAP_KEY is only
-needed for the area API, and stays on the server: the model never sees it.
-
-| Tool | Answers |
+| Function | Answers |
 |---|---|
-| `fire_history(country, product, first_year, last_year, bbox)` | detections and fires per year, from the open archives |
-| `archive_digest(country, year, product, bbox, top_events)` | one year: by type and month, largest events, hottest cells |
-| `area_digest(bbox, source, days \| start+end, top_events, mask_country)` | the area API, last days or any range; with `mask_country`, without static sources |
-| `season_anomaly(country, year, month, product, bbox, first_year)` | was this year or month unusual? rank, percentile, robust z |
-| `export_geojson(country, year, filename, product, bbox, fires_only)` | a GeoJSON file in `FIRMS_EXPORT_DIR` (default: `exports/` in the data directory) |
-| `fires_in_area(country, year, bbox, start, end, land_cover)` | facts: detections, fires, fire-days, the largest events and what burnt under them |
-| `event_facts(country, year, bbox, start, end, land_cover, places)` | facts for a bulletin about the largest event, with your places |
-| `trust_at(latitude, longitude, mask_country, land_cover)` | facts: how far a detection here reads as a vegetation fire, and the land around |
-| `detection_odds(area_ha)` | facts: how often FIRMS saw an Italian fire of that size |
-| `check_answer(text, answer_facts, lang, question)` | the numbers of a text the facts do not give |
+| `fire_history(client, country, *, product, first_year, last_year, bbox)` | detections and fires per year, from the open archives |
+| `archive_digest(client, country, year, *, product, bbox, top_events)` | one year: by type and month, largest events, hottest cells |
+| `area_digest(client, bbox, *, map_key, source, days \| start+end, top_events, mask_country, land_cover)` | the area API, last days or any range; with `mask_country`, without static sources |
+| `season_digest(client, country, year, *, month, product, bbox, first_year)` | was this year or month unusual? rank, percentile, robust z (a tool server's `season_anomaly`) |
+| `export_geojson(client, country, year, filename, *, product, bbox, fires_only, directory)` | a GeoJSON file in `export_directory()`: `FIRMS_EXPORT_DIR`, default `exports/` in the data directory |
+| `fires_in_area(client, country, year, bbox, *, start, end, product, land_cover, top_events)` | facts: detections, fires, fire-days, the largest events and what burnt under them |
+| `event_facts(client, country, year, bbox, *, start, end, product, land_cover, places)` | facts for a bulletin about the largest event, with your places |
+| `trust_at(client, latitude, longitude, *, mask_country, land_cover)` | facts: how far a detection here reads as a vegetation fire, and the land around |
+| `detection_odds(area_ha, *, period)` | facts: how often FIRMS saw an Italian fire of that size |
+| `check_answer(text, answer_facts, *, lang, question)` | the numbers of a text the facts do not give |
 
-Every tool answers with a `summarize()` digest or with facts
-(`firms_client.facts`) of a few kilobytes, never raw rows, so the numbers an
-agent quotes are computed here. `area_digest(..., land_cover=True)` adds what
-burnt under the largest events. The tools that read land cover need
-`firms-client[landcover]`. The server's
-instructions and the `firms://guide` resource carry the traps (type,
-presence-only, no `type` in near-real-time data) and `firms://attribution`
-carries the NASA acknowledgement. Ask it *"how did the 2021 fire season in
-Sicily compare with 2025?"*: it calls `fire_history` with Sicily's bbox.
+Around them: `ANSWER_RULES` (the traps: type, presence-only, no `type` in
+near-real-time data, not measured is not 0, and the NASA acknowledgement),
+`answer_client(transport=None)`, `require_map_key()` (the MAP_KEY from
+`FIRMS_MAP_KEY`, read on the server: the model never sees it; `area_digest`
+calls it when no `map_key` is passed), `parse_bbox(values)` and
+`failure_message(error)`. Bad arguments raise `ValueError`, failures of FIRMS
+`FirmsError`, both with a message meant for the asker. The functions that read
+land cover need `firms-client[landcover]`.
 
 ---
 
@@ -299,11 +291,10 @@ The MAP_KEY comes from `.env` or from a file in `./secrets` mounted
 read-only (`FIRMS_MAP_KEY_NAME`); it is never copied into an image, and
 never written to a log or an answer (a test checks both).
 
-Two more containers, on request:
+Two more, on request:
 
 ```bash
 docker compose --profile notebook up -d   # JupyterLab on the notebooks: http://127.0.0.1:8883
-docker compose --profile mcp up -d        # the MCP server over HTTP: http://127.0.0.1:8770/mcp
 docker compose run --rm cli --help        # the command line
 ```
 
@@ -1226,7 +1217,7 @@ All checked against the live service on 3 November 2026.
 | `within(hotspots, bbox)` | pure | the hotspots inside a bbox: one region of a country |
 | `cell_stats(hotspots, grid, *, cells, mask, land)` → `{cell: CellStats}` | pure | fire-days, land under the fires and distance from static sources, per cell |
 | `LaeaGrid(size_m=1000, origin=(0, 0))`, `DegreeGrid(step)`, `Grid`, `laea`, `laea_inverse` | pure | the EEA 1 km grid (ETRS89-LAEA) and degree grids, no pyproj |
-| `firms_client.mcp_server` | extra `[mcp]` | `firms-mcp`, `build_server()`, and the tool logic as plain async functions |
+| `firms_client.answers`: `fire_history`, `archive_digest`, `area_digest`, `season_digest`, `export_geojson`, `fires_in_area`, `event_facts`, `trust_at`, `detection_odds`, `check_answer`, `ANSWER_RULES` | async / pure | answers for an assistant or a tool server, one call per tool (see above) |
 | `FirmsError` | exception | FIRMS answered, but not with a hotspot CSV |
 
 Every async function takes **your** `httpx.AsyncClient`: timeouts, proxies,
@@ -1242,7 +1233,7 @@ Issues and pull requests are welcome; see [CONTRIBUTING.md](./CONTRIBUTING.md).
 git clone https://github.com/agent-engineering-studio/firms-client
 cd firms-client
 uv sync
-uv sync --all-extras  # the mcp, claude and landcover extras too, for their tests
+uv sync --all-extras  # the claude and landcover extras too, for their tests
 make check   # ruff, mypy --strict, pytest with coverage: the same gate as CI
 ```
 
@@ -1257,7 +1248,7 @@ the 2025 Italian archives.
   measured with `docs/evaluate_mask.py`.
 - 📓 **Notebooks**: a national fire history, a burnt-area comparison.
 
-The full plan, including the AI features (an MCP server, a learned
+The full plan, including the AI features (answers for assistants, a learned
 static-source mask for near-real-time data, fire events, grounded alert
 bulletins), is on the [roadmap](https://agentengineering.it/firms-client/roadmap.html).
 

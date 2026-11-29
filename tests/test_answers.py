@@ -13,11 +13,8 @@ import httpx
 import pytest
 
 from firms_client import ENV_DATA_DIR, ENV_MAP_KEY, FirmsError
-from firms_client import mcp_server as m
+from firms_client import answers as m
 from firms_client import retry as retry_module
-
-pytest.importorskip("mcp")
-from mcp.server.mcpserver.exceptions import ToolError
 
 FIXTURES = Path(__file__).parent / "fixtures"
 VIIRS = (FIXTURES / "viirs-snpp_2025_Italy_sample.csv").read_bytes()
@@ -62,10 +59,10 @@ def run[T](body: Callable[[httpx.AsyncClient], Coroutine[Any, Any, T]]) -> T:
     return asyncio.run(main())
 
 
-def test_the_core_does_not_import_mcp() -> None:
+def test_the_core_imports_no_heavy_dependency() -> None:
     code = (
         "import sys, firms_client; "
-        "heavy = ('mcp', 'anthropic', 'rasterio', 'numpy', 'firms_client.mcp_server'); "
+        "heavy = ('mcp', 'anthropic', 'rasterio', 'numpy'); "
         "sys.exit(any(m in sys.modules for m in heavy))"
     )
     assert subprocess.run([sys.executable, "-c", code], check=False).returncode == 0
@@ -105,21 +102,21 @@ def test_bbox_validation() -> None:
         with pytest.raises(ValueError, match="west"):
             run(lambda c, box=bad: m.archive_digest(c, "Italy", 2025, bbox=box))  # type: ignore[misc]
     with pytest.raises(ValueError, match="required"):
-        run(lambda c: m.area_digest(c, "KEY", None))  # type: ignore[arg-type]
+        run(lambda c: m.area_digest(c, None, map_key="KEY"))  # type: ignore[arg-type]
 
 
 def test_area_digest_last_days_and_range() -> None:
-    d = run(lambda c: m.area_digest(c, "KEY", NORTH, days=2))
+    d = run(lambda c: m.area_digest(c, NORTH, map_key="KEY", days=2))
     assert d["query"]["last_days"] == 2 and CALLS[-1].endswith("/2")
     r = run(
         lambda c: m.area_digest(
-            c, "KEY", NORTH, source="MODIS_SP", start=date(2025, 7, 1), end=date(2025, 7, 7)
+            c, NORTH, map_key="KEY", source="MODIS_SP", start=date(2025, 7, 1), end=date(2025, 7, 7)
         )
     )
     assert r["query"]["start"] == "2025-07-01" and r["events"]["radius_m"] == 2000.0
     assert r["detections"] == 48
     with pytest.raises(ValueError, match="together"):
-        run(lambda c: m.area_digest(c, "KEY", NORTH, start=date(2025, 7, 1)))
+        run(lambda c: m.area_digest(c, NORTH, map_key="KEY", start=date(2025, 7, 1)))
 
 
 def test_export_writes_only_inside_the_export_directory(isolated: Path) -> None:
@@ -149,97 +146,6 @@ def test_export_directory(monkeypatch: pytest.MonkeyPatch, isolated: Path) -> No
     assert m.export_directory() == Path("/srv/exports")
 
 
-def call(server: Any, name: str, args: dict[str, Any]) -> Any:
-    return asyncio.run(server.call_tool(name, args))
-
-
-def test_the_server_lists_its_tools_and_resources() -> None:
-    server = m.build_server(TRANSPORT)
-
-    async def listing() -> tuple[list[str], list[str], str]:
-        tools = [t.name for t in await server.list_tools()]
-        resources = [str(r.uri) for r in await server.list_resources()]
-        (guide,) = list(await server.read_resource("firms://guide"))
-        return tools, resources, str(getattr(guide, "content", ""))
-
-    tools, resources, guide = asyncio.run(listing())
-    assert tools == [
-        "fire_history",
-        "archive_digest",
-        "area_digest",
-        "export_geojson",
-        "season_anomaly",
-        "fires_in_area",
-        "event_facts",
-        "trust_at",
-        "detection_odds",
-        "check_answer",
-    ]
-    assert resources == ["firms://guide", "firms://attribution"]
-    assert "presence-only" in guide and "near-real-time rows have no" in guide
-    (attribution,) = list(asyncio.run(server.read_resource("firms://attribution")))
-    assert "NASA" in str(getattr(attribution, "content", ""))
-
-
-def test_tools_answer_with_structured_digests(monkeypatch: pytest.MonkeyPatch) -> None:
-    server = m.build_server(TRANSPORT)
-    history = call(
-        server, "fire_history", {"country": "Italy", "first_year": 2025, "last_year": 2025}
-    )
-    assert history.structured_content["years"]["2025"]["detections"] == 24
-    digest = call(server, "archive_digest", {"country": "Italy", "year": 2025})
-    assert digest.structured_content["detections"] == 24
-    export = call(
-        server, "export_geojson", {"country": "Italy", "year": 2025, "filename": "x.geojson"}
-    )
-    assert export.structured_content["features"] > 0
-    monkeypatch.setenv(ENV_MAP_KEY, "KEY")
-    area = call(server, "area_digest", {"bbox": NORTH, "days": 1})
-    assert area.structured_content["detections"] == 24
-
-
-def test_anticipated_errors_reach_the_model_with_their_message() -> None:
-    server = m.build_server(TRANSPORT)
-    with pytest.raises(ToolError, match="MAP_KEY"):
-        call(server, "area_digest", {"bbox": NORTH})
-    with pytest.raises(ToolError, match="English name"):
-        call(server, "archive_digest", {"country": "Atlantis", "year": 2025})
-    with pytest.raises(ToolError, match="plain name"):
-        call(
-            server, "export_geojson", {"country": "Italy", "year": 2025, "filename": "../x.geojson"}
-        )
-
-
-def test_main_runs_stdio_or_explains_the_extra(
-    monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
-) -> None:
-    ran: list[str] = []
-
-    class Fake:
-        def run(self, transport: str, **options: object) -> None:
-            ran.append(f"{transport} {options}" if options else transport)
-
-    monkeypatch.setattr(m, "build_server", lambda: Fake())
-    m.main([])
-    m.main(["--http", "8770", "--host", "0.0.0.0"])
-    assert ran == ["stdio", "streamable-http {'host': '0.0.0.0', 'port': 8770}"]
-
-    def missing() -> None:
-        raise ModuleNotFoundError("No module named 'mcp'", name="mcp")
-
-    monkeypatch.setattr(m, "build_server", missing)
-    with pytest.raises(SystemExit):
-        m.main([])
-    assert "firms-client[mcp]" in capsys.readouterr().err
-
-    def other() -> None:
-        raise ModuleNotFoundError("No module named 'yaml'", name="yaml")
-
-    monkeypatch.setattr(m, "build_server", other)
-    with pytest.raises(ModuleNotFoundError):
-        m.main([])
-
-
 NRT = "\n".join(line.rsplit(",", 1)[0] for line in VIIRS.decode().splitlines()) + "\n"
 
 
@@ -252,7 +158,7 @@ def nrt_handler(request: httpx.Request) -> httpx.Response:
 def test_area_digest_with_a_static_mask() -> None:
     async def go(**kwargs: Any) -> dict[str, Any]:
         async with httpx.AsyncClient(transport=httpx.MockTransport(nrt_handler)) as client:
-            return await m.area_digest(client, "KEY", NORTH, **kwargs)
+            return await m.area_digest(client, NORTH, map_key="KEY", **kwargs)
 
     plain = asyncio.run(go())
     assert plain["by_type"]["unknown"] == 24 and "static_mask" not in plain
@@ -267,15 +173,14 @@ def test_area_digest_with_a_static_mask() -> None:
     assert any("static-source mask" in c for c in masked["caveats"])
 
 
-def test_season_digest_and_tool() -> None:
+def test_season_digest() -> None:
     d = run(lambda c: m.season_digest(c, "Italy", 2025, first_year=2023, bbox=NORTH))
     assert d["of"] == 2 and d["query"]["bbox"] == tuple(NORTH) and d["attribution"]
     assert "description" in d and "not burnt area" in d["measure"]
-    server = m.build_server(TRANSPORT)
-    result = call(server, "season_anomaly", {"country": "Italy", "year": 2025, "month": 1})
-    assert result.structured_content["year"] == 2025
-    with pytest.raises(ToolError, match="month"):
-        call(server, "season_anomaly", {"country": "Italy", "year": 2025, "month": 13})
+    month = run(lambda c: m.season_digest(c, "Italy", 2025, month=1))
+    assert month["year"] == 2025 and month["query"]["month"] == 1
+    with pytest.raises(ValueError, match="month"):
+        run(lambda c: m.season_digest(c, "Italy", 2025, month=13))
 
 
 class _Land:
@@ -347,27 +252,81 @@ def test_the_land_helper_explains_the_missing_extra(monkeypatch: pytest.MonkeyPa
         assert nothing is None
 
 
-def test_the_facts_tools_through_the_server(land: None) -> None:
-    server = m.build_server(TRANSPORT)
-    odds = call(server, "detection_odds", {"area_ha": 542}).structured_content
-    assert odds["size_class"]["from_ha"] == 300.0
-    checked = call(
-        server,
-        "check_answer",
-        {"text": f"FIRMS saw {odds['seen']} of {odds['perimeters'] + 1}.", "answer_facts": odds},
-    ).structured_content
-    assert checked["faithful"] is False and checked["not_in_facts"] == [str(odds["perimeters"] + 1)]
-    area = call(server, "fires_in_area", {"country": "Italy", "year": 2025, "bbox": ITALY})
-    assert area.structured_content["fires"] is not None
-    trust = call(server, "trust_at", {"latitude": 45.97, "longitude": 10.28})
-    assert trust.structured_content["measured"] is True
-    event = call(server, "event_facts", {"country": "Italy", "year": 2025, "bbox": ITALY})
-    assert event.structured_content["answer"] == "event"
-    with pytest.raises(ToolError, match="latitude"):
-        call(server, "trust_at", {"latitude": 95, "longitude": 10})
-
-
 def test_area_digest_with_land_cover(land: None, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(ENV_MAP_KEY, "KEY")
-    digest = run(lambda c: m.area_digest(c, "KEY", NORTH, land_cover=True))
+    digest = run(lambda c: m.area_digest(c, NORTH, map_key="KEY", land_cover=True))
     assert all("land" in e for e in digest["events"]["largest"])
+
+
+def test_the_answer_rules_name_the_functions() -> None:
+    import firms_client
+
+    rules = firms_client.ANSWER_RULES
+    assert "presence-only" in rules and "near-real-time rows have no" in rules
+    assert "NASA" in rules and "{" not in rules
+    for name in ("area_digest", "detection_odds", "check_answer", "trust_at", "fires_in_area"):
+        assert name in rules and callable(getattr(firms_client, name))
+
+
+def test_area_digest_reads_the_key_from_the_environment(monkeypatch: pytest.MonkeyPatch) -> None:
+    with pytest.raises(FirmsError, match="MAP_KEY"):
+        run(lambda c: m.area_digest(c, NORTH))
+    monkeypatch.setenv(ENV_MAP_KEY, "KEY")
+    assert m.require_map_key() == "KEY"
+    assert run(lambda c: m.area_digest(c, NORTH))["detections"] == 24
+
+
+def test_failure_message_is_for_anticipated_errors_only() -> None:
+    assert m.failure_message(FirmsError("no archive")) == "no archive"
+    assert m.failure_message(ValueError("bbox is [west, south, east, north]")) is not None
+    assert m.failure_message(KeyError("bug")) is None
+    with pytest.raises(FirmsError) as caught:
+        run(lambda c: m.archive_digest(c, "Atlantis", 2025))
+    assert "English name" in (m.failure_message(caught.value) or "")
+
+
+def test_answer_client_and_parse_bbox() -> None:
+    async def go() -> dict[str, Any]:
+        async with m.answer_client(TRANSPORT) as client:
+            assert client.timeout.read == 120
+            return await m.fire_history(client, "Italy", first_year=2025, last_year=2025)
+
+    assert asyncio.run(go())["years"]["2025"]["detections"] == 24
+    assert m.parse_bbox(None) is None
+    assert m.parse_bbox([6, 44, 14, 47.6]) == (6.0, 44.0, 14.0, 47.6)
+
+
+def test_detection_odds_and_check_answer() -> None:
+    odds = m.detection_odds(542)
+    assert odds["size_class"]["from_ha"] == 300.0
+    checked = m.check_answer(f"FIRMS saw {odds['seen']} of {odds['perimeters'] + 1}.", odds)
+    assert checked["faithful"] is False and checked["not_in_facts"] == [str(odds["perimeters"] + 1)]
+    assert m.check_answer(f"FIRMS saw {odds['seen']}.", odds)["faithful"] is True
+
+
+def test_trust_at_checks_the_coordinates() -> None:
+    with pytest.raises(ValueError, match="latitude"):
+        run(lambda c: m.trust_at(c, 95, 10))
+
+
+def test_the_facts_need_a_box_and_a_published_year() -> None:
+    with pytest.raises(ValueError, match="required"):
+        run(lambda c: m.fires_in_area(c, "Italy", 2025, None))  # type: ignore[arg-type]
+    with pytest.raises(ValueError, match="required"):
+        run(lambda c: m.event_facts(c, "Italy", 2025, None))  # type: ignore[arg-type]
+    with pytest.raises(FirmsError, match="English name"):
+        run(lambda c: m.event_facts(c, "Italy", 2019, ITALY, land_cover=False))
+
+
+def test_trust_at_with_a_static_mask() -> None:
+    found = run(lambda c: m.trust_at(c, 45.97, 10.28, mask_country="Italy", land_cover=False))
+    assert found["measured"] is True
+
+
+def test_the_land_helper_opens_the_synced_worldcover(monkeypatch: pytest.MonkeyPatch) -> None:
+    pytest.importorskip("rasterio")
+    from firms_client import landcover
+
+    monkeypatch.setattr(landcover.WorldCover, "synced", classmethod(lambda cls: _Land()))
+    with m._land(True) as land:
+        assert isinstance(land, _Land)
