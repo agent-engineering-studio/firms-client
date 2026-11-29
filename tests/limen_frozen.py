@@ -127,3 +127,19 @@ def product_of_stem(stem: str) -> firms.ArchiveProduct:
 def years_to_download(product: firms.ArchiveProduct, *, lo: int, hi: int) -> list[int]:
     """``_download``: the years of one product, ``lo`` 0 meaning from the first."""
     return [y for y in firms.archive_years(product, until=hi) if not (lo and y < lo)]
+
+
+# --- data/repos/fire_events_repo.py -----------------------------------------------
+
+
+def perimeter_frp(hotspots: list[Hotspot]) -> tuple[float, int] | None:
+    """The aggregate of ``_REFRESH_FRP_SQL`` over the hotspots it joined to one perimeter.
+
+    The SQL: ``sum(h.frp_mw), count(h.frp_mw) ... ON h.detection_type = 0 AND
+    h.frp_mw IS NOT NULL``; a perimeter with no such hotspot gets no row, and
+    its columns stay NULL. The join in space and time stays in the application.
+    """
+    joined = [h for h in hotspots if h.detection_type == 0 and h.frp_mw is not None]
+    if not joined:
+        return None
+    return sum(h.frp_mw for h in joined if h.frp_mw is not None), len(joined)

@@ -1,5 +1,5 @@
 .DEFAULT_GOAL := help
-.PHONY: help check lint format typecheck test test-core live build docs bench faithful bench-data notebooks notebooks-offline up demo down logs clean
+.PHONY: help check lint format typecheck test test-core live build docs bench faithful bench-data notebooks notebooks-offline init data docker up demo down logs clean
 
 help: ## List the targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-z-]+:.*## / {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -72,12 +72,24 @@ notebooks-offline: ## Run the notebooks that need no network (03, 04), as CI doe
 		uv run --all-extras --group examples jupyter nbconvert --to notebook --execute --stdout "$$nb" > /dev/null || exit 1; \
 	done
 
+# Everything a first run needs: the environment with every extra, and the
+# Italian VIIRS archives with the static mask (about 30 MB, no key).
+init: ## Install every extra and download the Italian archives and the mask
+	uv sync --all-extras --group demo --group examples
+	uv run --all-extras firms sync Italy
+
+data: ## Download what is new: an archive year just published, the mask rebuilt
+	uv run --all-extras firms sync Italy
+
+docker: ## Build the images and run the page in the foreground (Docker alone)
+	docker compose up --build api ui
+
 # Docker: every setting is in .env (cp .env.example .env). Ports on 127.0.0.1 only.
 up: ## The page, the notebooks and the MCP server in Docker (http://127.0.0.1:3005)
 	docker compose --profile notebook --profile mcp up -d --build
 	@echo "page:      http://127.0.0.1:$${FIRMS_UI_PORT:-3005}"
-	@echo "notebooks: http://127.0.0.1:$${FIRMS_NOTEBOOK_PORT:-8890} (token: make logs)"
-	@echo "MCP:       http://127.0.0.1:$${FIRMS_MCP_PORT:-8769}/mcp"
+	@echo "notebooks: http://127.0.0.1:$${FIRMS_NOTEBOOK_PORT:-8883} (token: make logs)"
+	@echo "MCP:       http://127.0.0.1:$${FIRMS_MCP_PORT:-8770}/mcp"
 
 demo: ## Only the page (the API and the UI): no key needed
 	docker compose up -d --build api ui

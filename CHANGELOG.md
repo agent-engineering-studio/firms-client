@@ -6,6 +6,41 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-11-28
+
+### Added
+
+- `total_frp(hotspots, *, include_untyped=False)` → `FrpTotal` (`total_mw`,
+  `detections`) or `None`: the summed fire radiative power of the
+  vegetation-fire detections that have one. `None` when none has it: not
+  measured, never 0. Tested against the sum Limen computed in SQL inside an
+  EFFIS perimeter; the perimeter and the area stay with the caller.
+- A note on what FIRMS saw in an area and a window, for whoever acts on a
+  trigger (`firms_client.note`). `note_facts(rows, area, *, start, end,
+  product, satellite, missing, nrt, mask, land, sources, area_ha)` composes
+  the facts of the area (a box or a polygon of plain coordinates), the
+  reliability of the place of the largest events, how often FIRMS sees a
+  fire of that size, and the days of the window the satellite had **no
+  data** (`missing_days()`): `verdict` is `fires_seen`, `no_fire_seen` or
+  `not_measured`, never «no fire». `note_text(facts, lang)` words them by
+  code, in English or Italian. `write_note(facts, writer=None, *, lang,
+  retries)` → `Note`: a writer's text is checked by `check_note` (a number
+  not in the facts, or the days with no data left out, is rejected) and
+  replaced by the code's sentence if it still strays.
+- The page of a Comune says where each season stands against the others:
+  «Il 2023 è al 3° posto su 14 anni per giorni con incendi». `/api/history`
+  gives `rank`, `of` and `median_others` for each year (null with one year
+  alone).
+- `make init` (every extra, the Italian archives and the mask), `make data`
+  (what is new) and `make docker` (build and run the page in the foreground).
+
+### Changed
+
+- Default ports of the containers, so that they clash with no other library
+  of the studio: the notebooks on 8883 (was 8890), the MCP server on 8770
+  (was 8769). The page stays on 3005. `FIRMS_NOTEBOOK_PORT` and
+  `FIRMS_MCP_PORT` still set them.
+
 ## [0.10.0] - 2026-11-28
 
 ### Added

@@ -47,12 +47,14 @@ from firms_client.hotspots import (
     VEGETATION_FIRE,
     ConfidenceLevel,
     CsvReading,
+    FrpTotal,
     Hotspot,
     confidence_level,
     is_hotspot_csv,
     parse_csv,
     read_csv,
     select,
+    total_frp,
     within,
 )
 from firms_client.init import (
@@ -82,6 +84,7 @@ from firms_client.mask import (
     static_mask_filename,
     static_mask_from_archives,
 )
+from firms_client.note import Note, check_note, note_facts, note_text, write_note
 from firms_client.reliability import RELIABLE_FROM, Reliability, Seen, seen, trust
 from firms_client.retry import RetryPolicy
 from firms_client.service import (
@@ -155,12 +158,14 @@ __all__ = [
     "DegreeGrid",
     "FireEvent",
     "FirmsError",
+    "FrpTotal",
     "Grid",
     "Hotspot",
     "InitReport",
     "LaeaGrid",
     "MaskRules",
     "MissingDays",
+    "Note",
     "Place",
     "Reliability",
     "RetryPolicy",
@@ -183,6 +188,7 @@ __all__ = [
     "cell_stats",
     "check_columns",
     "check_grounding",
+    "check_note",
     "check_text",
     "classify_burning",
     "cluster",
@@ -212,6 +218,8 @@ __all__ = [
     "map_key_status",
     "missing_days",
     "nearest_places",
+    "note_facts",
+    "note_text",
     "parse_csv",
     "read_csv",
     "save_worldcover",
@@ -224,8 +232,10 @@ __all__ = [
     "sync",
     "to_csv",
     "to_geojson",
+    "total_frp",
     "trust",
     "within",
     "worldcover_path",
     "worldcover_tiles",
+    "write_note",
 ]

@@ -191,6 +191,35 @@ def select(
 
 
 @dataclass(frozen=True, slots=True)
+class FrpTotal:
+    """The fire radiative power of a set of detections, and how many gave it."""
+
+    total_mw: float
+    #: The detections summed: vegetation fires with an FRP.
+    detections: int
+
+
+def total_frp(hotspots: Iterable[Hotspot], *, include_untyped: bool = False) -> FrpTotal | None:
+    """The summed FRP (MW) of the vegetation-fire detections, with their count.
+
+    Only ``type`` 0 with an FRP: a steelworks inside the area would add power
+    that is not the fire's. Rows with no ``type`` (the area API) are left
+    out unless ``include_untyped``: label them with ``mask.label`` first.
+    ``None`` when no detection has an FRP: not measured, never 0.
+
+    The sum grows with the size of the fire. To compare fires, divide it by
+    the burnt area, which FIRMS does not have: that is the caller's.
+    """
+    values = [
+        h.frp_mw
+        for h in hotspots
+        if h.frp_mw is not None
+        and (h.detection_type == VEGETATION_FIRE or (h.detection_type is None and include_untyped))
+    ]
+    return FrpTotal(total_mw=sum(values), detections=len(values)) if values else None
+
+
+@dataclass(frozen=True, slots=True)
 class CsvReading:
     """What :func:`read_csv` kept of a CSV, and out of how many rows."""
 

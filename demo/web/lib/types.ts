@@ -70,7 +70,15 @@ export type Point = {
 
 export type Fires = { facts: AreaFacts; points: Point[] };
 
-export type Year = { year: number; detections: number; fires: number; fire_days: number };
+export type Year = {
+  year: number;
+  detections: number;
+  fires: number;
+  fire_days: number;
+  rank: number | null;
+  of: number | null;
+  median_others: number | null;
+};
 
 export type History = { years: Year[] };
 
