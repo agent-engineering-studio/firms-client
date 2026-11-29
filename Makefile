@@ -85,21 +85,20 @@ docker: ## Build the images and run the page in the foreground (Docker alone)
 	docker compose up --build api ui
 
 # Docker: every setting is in .env (cp .env.example .env). Ports on 127.0.0.1 only.
-up: ## The page, the notebooks and the MCP server in Docker (http://127.0.0.1:3005)
-	docker compose --profile notebook --profile mcp up -d --build
+up: ## The page and the notebooks in Docker (http://127.0.0.1:3005)
+	docker compose --profile notebook up -d --build
 	@echo "page:      http://127.0.0.1:$${FIRMS_UI_PORT:-3005}"
 	@echo "notebooks: http://127.0.0.1:$${FIRMS_NOTEBOOK_PORT:-8883} (token: make logs)"
-	@echo "MCP:       http://127.0.0.1:$${FIRMS_MCP_PORT:-8770}/mcp"
 
 demo: ## Only the page (the API and the UI): no key needed
 	docker compose up -d --build api ui
 	@echo "page: http://127.0.0.1:$${FIRMS_UI_PORT:-3005}"
 
 down: ## Stop the containers (the downloaded archives stay in the volume)
-	docker compose --profile notebook --profile mcp --profile tools down
+	docker compose --profile notebook --profile tools down
 
 logs: ## Follow the logs of the containers
-	docker compose --profile notebook --profile mcp logs -f --tail=50
+	docker compose --profile notebook logs -f --tail=50
 
 clean: ## Remove what the targets build (downloaded archives stay in the data directory)
 	rm -rf dist _site .venv-core htmlcov .coverage .pytest_cache .mypy_cache .ruff_cache

@@ -30,12 +30,11 @@ Key facts an assistant must get right:
 - Pure helpers: `parse_csv(text)`, `is_hotspot_csv(text)`, `archive_url`, `archive_filename`, `area_url`, `archive_years(product, until=)`, `default_directory()`.
 - Acknowledge "NASA FIRMS" in anything published (`ATTRIBUTION` has the text).
 
-## Command line and MCP
+## Command line
 
 - `firms archive Italy 2025 [--product modis] [--fires] [--format summary|json|csv|geojson]`
 - `firms area --bbox W,S,E,N [--source …] [--days N | --date D | --from D --to D] [--mask COUNTRY] [--key …]` (MAP_KEY from `FIRMS_MAP_KEY`)
 - `firms anomaly COUNTRY YEAR [--month M] [--bbox …]`
-- `pip install 'firms-client[mcp]'`, then `firms-mcp` (stdio). Tools: `fire_history`, `archive_digest`, `area_digest` (with `mask_country` and `land_cover`), `season_anomaly`, `export_geojson`, and the facts tools `fires_in_area`, `event_facts`, `trust_at`, `detection_odds`, `check_answer` (below). Resources: `firms://guide`, `firms://attribution`. Claude Code: `claude mcp add firms -e FIRMS_MAP_KEY=… -- firms-mcp`.
 
 ## How far to trust it, and filling the data directory first
 
@@ -55,7 +54,7 @@ Key facts an assistant must get right:
 - `facts.event(event, *, places=(), mask=None, land=None, anomaly=None, region=None, source=None)`: the `bulletin_facts` of one event, plus what burnt and the reliability at its centre.
 - `facts.seen(area_ha, *, period="2022-2025")`: how often FIRMS saw a fire of that size, with the counts.
 - `check_text(text, facts, *, lang="en"|"it", question="")` -> the numbers of a text that no figure of the facts gives, to the decimals written (`914` and `913.6` match 913.62, `87%` matches 0.868; Italian `1.234,5`). Numbers of the question are allowed. It cannot see a number said of the wrong fact, nor a null written as 0 when a 0 exists elsewhere in the facts. `firms_client.check` also has `numbers`, `figures`, `at`.
-- MCP: `fires_in_area(country, year, bbox, start?, end?, land_cover?)` and `event_facts(country, year, bbox, …, places?)` on the archives (no key); `trust_at(latitude, longitude, mask_country?, land_cover=True)`; `detection_odds(area_ha)`; `check_answer(text, answer_facts, lang?, question?)`. Land cover needs `firms-client[landcover]` (else a clear tool error) and reads the tiles of `firms init`, else the public bucket.
+- `firms_client.answers`, for whoever builds an assistant or a tool server (the library has none): one call per tool, on your `httpx.AsyncClient` (`answer_client(transport=None)`: 120 s timeout), each returning a JSON-ready dict. Digests: `fire_history(client, country, *, product="viirs-snpp", first_year=None, last_year=None, bbox=None)`, `archive_digest(client, country, year, *, product, bbox, top_events=10)`, `area_digest(client, bbox, *, map_key=None, source="VIIRS_SNPP_NRT", days=1, start=None, end=None, top_events=10, mask_country=None, land_cover=False)` (`map_key` defaults to `require_map_key()`, from `FIRMS_MAP_KEY`), `season_digest(client, country, year, *, month=None, product, bbox, first_year=None)` (the `season_anomaly` tool), `export_geojson(client, country, year, filename, *, product, bbox, fires_only=True, directory=None)` (a plain file name, in `export_directory()`: `FIRMS_EXPORT_DIR` (`ENV_EXPORT_DIR`), else `exports/` in the data directory). Facts: `fires_in_area(client, country, year, bbox, *, start=None, end=None, product, land_cover=False, top_events=3)` and `event_facts(client, country, year, bbox, *, start, end, product, land_cover=True, places=None)` on the archives (no key); `trust_at(client, latitude, longitude, *, mask_country=None, land_cover=True)`; `detection_odds(area_ha, *, period="2022-2025")`; `check_answer(text, answer_facts, *, lang="en", question="")` -> `{faithful, not_in_facts, note}`. `ANSWER_RULES`: the instructions to give the model (the traps, not measured is not 0, the NASA acknowledgement). `parse_bbox(values)` checks `[west, south, east, north]`. Bad arguments raise `ValueError`, FIRMS failures `FirmsError`; `failure_message(error)` gives their message for the asker, `None` for anything else. Land cover needs `firms-client[landcover]` (else a clear `FirmsError`) and reads the tiles of `firms init`, else the public bucket.
 - Faithfulness benchmark: `benchmarks/faithful.json` (questions in English and Italian on the benchmark crops, a faithful and a faulty hand answer each), `python -m benchmarks.faithful score --check` in CI. Kinds: faithful, approximate, question, unmeasured, rounded, swapped, invented.
 
 ## What the service has, lacks, and the key

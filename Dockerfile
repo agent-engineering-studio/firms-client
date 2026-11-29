@@ -1,6 +1,6 @@
-# firms-client with every extra: the library, the command line, the MCP server,
-# the API behind the page of a Comune (demo/api.py) and the notebooks. The page
-# itself is another image, built from demo/web.
+# firms-client with every extra: the library, the command line, the API behind
+# the page of a Comune (demo/api.py) and the notebooks. The page itself is
+# another image, built from demo/web.
 #
 #   docker compose up            the page, on http://127.0.0.1:3005
 #   docker build -t firms-client:local .
@@ -35,7 +35,7 @@ COPY src src
 RUN uv sync --locked --no-dev --all-extras --group demo --group examples --no-editable
 
 # Fail the build, not the first run, if a system library is missing.
-RUN python -c "import rasterio, mcp, starlette, uvicorn, matplotlib, firms_client"
+RUN python -c "import rasterio, starlette, uvicorn, matplotlib, firms_client"
 
 COPY demo/api.py demo/notebook.sh demo/
 COPY benchmarks benchmarks

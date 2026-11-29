@@ -17,7 +17,7 @@ dict (JSON ready) that carries, next to each number:
 
 ``measured`` is ``False`` when there was nothing to read (an archive not
 published, a place with no mask and no land cover): the numbers are then
-``None``, never 0. The MCP server returns these dicts;
+``None``, never 0. :mod:`firms_client.answers` returns these dicts;
 :mod:`firms_client.check` checks a text written from them. Pure: no network.
 """
 

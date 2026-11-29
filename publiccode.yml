@@ -4,8 +4,8 @@ publiccodeYmlVersion: "0"
 name: firms-client
 url: "https://github.com/agent-engineering-studio/firms-client.git"
 landingURL: "https://agentengineering.it/firms-client/"
-releaseDate: "2026-11-28"
-softwareVersion: "0.11.0"
+releaseDate: "2026-11-29"
+softwareVersion: "0.12.0"
 platforms: [linux, mac, windows]
 categories: [geographic-information-systems, data-analytics, data-collection]
 developmentStatus: beta
@@ -26,8 +26,8 @@ description:
       vulcano o da una piattaforma in mare, anche dove il servizio non lo dice, con una maschera
       delle fonti fisse ricavata dagli archivi. Raggruppa i pixel in eventi, dice se una stagione
       è insolita rispetto agli anni passati, se a bruciare sono campi o bosco, e prepara bozze di
-      bollettino in cui ogni numero viene dai dati. Ha un server MCP perché un assistente AI
-      risponda con i numeri dei dati, citando la fonte. Non usa dati personali. Un fuoco visto
+      bollettino in cui ogni numero viene dai dati. Dà risposte come dati, con fonte e regole,
+      perché un assistente AI risponda con i numeri dei dati, citando la fonte. Non usa dati personali. Un fuoco visto
       dal satellite non è un'allerta: per il pericolo valgono le comunicazioni ufficiali della
       Protezione Civile.
     features:
@@ -38,7 +38,7 @@ description:
       - Eventi, riassunti e anomalia della stagione
       - Roghi agricoli o incendi, dalla copertura del suolo ESA WorldCover
       - Bozze di bollettino con ogni numero verificato sui dati
-      - Riga di comando e server MCP per gli assistenti AI
+      - Riga di comando e risposte come dati per gli assistenti AI
       - Pagina per il sito del Comune con Bootstrap Italia, installabile con Docker
     screenshots:
       - docs/images/ui-comune.jpg
@@ -57,8 +57,8 @@ description:
       offshore platform, even where the service does not say, with a mask of static sources
       learnt from the archives. It groups pixels into events, says whether a season is unusual
       against past years, whether fields or woods are burning, and drafts bulletins in which every
-      number comes from the data. It has an MCP server so that an AI assistant answers with the
-      numbers of the data, citing the source. It uses no personal data. A fire seen from a
+      number comes from the data. It gives answers as data, with sources and rules, so that an
+      AI assistant answers with the numbers of the data, citing the source. It uses no personal data. A fire seen from a
       satellite is not an alert: for danger, the official word is the Civil Protection's.
     features:
       - Yearly archives per country, open and with no key
@@ -68,7 +68,7 @@ description:
       - Events, digests and season anomaly
       - Crop burning or wildfire, from ESA WorldCover land cover
       - Draft bulletins with every number checked against the data
-      - Command line and an MCP server for AI assistants
+      - Command line and answers as data for AI assistants
       - A page for the Comune's website with Bootstrap Italia, installed with Docker
     screenshots:
       - docs/images/ui-comune-en.jpg

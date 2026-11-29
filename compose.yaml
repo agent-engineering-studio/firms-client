@@ -2,7 +2,6 @@
 #
 #   docker compose up                         the page of a Comune: http://127.0.0.1:3005
 #   docker compose --profile notebook up      + the notebooks: http://127.0.0.1:8883
-#   docker compose --profile mcp up           + the MCP server: http://127.0.0.1:8770/mcp
 #   docker compose run --rm cli --help        the command line
 #
 # Every setting is in .env (copy .env.example). The ports listen on 127.0.0.1
@@ -75,17 +74,6 @@ services:
       disable: true
     ports:
       - "127.0.0.1:${FIRMS_NOTEBOOK_PORT:-8883}:8883"
-
-  # FIRMS as tools for AI agents, over HTTP (streamable): http://127.0.0.1:8770/mcp
-  mcp:
-    <<: *firms
-    container_name: firms-client-mcp
-    profiles: [mcp]
-    command: ["firms-mcp", "--http", "8770", "--host", "0.0.0.0"]
-    healthcheck:
-      disable: true
-    ports:
-      - "127.0.0.1:${FIRMS_MCP_PORT:-8770}:8770"
 
   cli:
     <<: *firms

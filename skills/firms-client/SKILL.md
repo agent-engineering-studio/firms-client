@@ -18,7 +18,7 @@ everything as plain text: https://agentengineering.it/firms-client/llms-full.txt
 
 ```bash
 pip install firms-client                         # archives, area API, events, facts
-pip install "firms-client[landcover,mcp]"        # + ESA WorldCover, the MCP server
+pip install "firms-client[landcover]"            # + ESA WorldCover
 firms init Italy --bbox 6,35,19,48               # once: archives + WorldCover tiles, offline after
 ```
 
@@ -64,9 +64,11 @@ asyncio.run(main())
   `cropland_fire`, `mixed`, `other`, `unknown`. A heuristic from the land,
   not the cause.
 - Per 1 km cell: `cell_stats(rows, LaeaGrid(), mask=mask, land=land)`.
-- The MCP server (`firms-mcp`) has the same as tools: `fires_in_area`,
-  `event_facts`, `trust_at`, `detection_odds`, `check_answer`, and the
-  digests.
+- For an assistant or a tool server, `firms_client.answers` has them one
+  call per tool, on your client: `fires_in_area`, `event_facts`, `trust_at`,
+  `detection_odds`, `check_answer`, the digests (`fire_history`,
+  `archive_digest`, `area_digest`, `season_digest`, `export_geojson`), and
+  `ANSWER_RULES` as the model's instructions.
 
 ## The traps
 
