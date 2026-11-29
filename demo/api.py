@@ -59,6 +59,7 @@ from firms_client import (
     RetryPolicy,
     StaticMask,
     WorldCover,
+    anomaly,
     download_archive,
     facts,
     fetch_area_range,
@@ -366,7 +367,7 @@ async def recent(request: Request) -> JSONResponse:
 async def history(request: Request) -> JSONResponse:
     api = _api(request)
     store = api.ready()
-    out = []
+    out: list[dict[str, Any]] = []
     for year, rows in sorted(store.years.items()):
         fires = select(rows)
         out.append(
@@ -377,6 +378,14 @@ async def history(request: Request) -> JSONResponse:
                 "fire_days": len({h.acq_date for h in fires}),
             }
         )
+    # Each season against the others: its place by days with fires. One year
+    # alone has nothing to be compared with: null, not first.
+    series = {y["year"]: float(y["fire_days"]) for y in out}
+    for y in out:
+        against = anomaly(series, y["year"]) if len(series) > 1 else None
+        y["rank"] = against.rank if against else None
+        y["of"] = against.of if against else None
+        y["median_others"] = against.median if against else None
     return JSONResponse(
         {
             "answer": "fires_per_year",

@@ -15,7 +15,7 @@ Run them:
 ```bash
 make notebooks           # all four (01 and 02 download the archives the first time)
 make notebooks-offline   # 03 and 04 only: no network, as CI does
-docker compose --profile notebook up   # JupyterLab on http://127.0.0.1:8890
+docker compose --profile notebook up   # JupyterLab on http://127.0.0.1:8883
 ```
 
 The archives go to the data directory: `$DATA_ROOT/firms-client`, else

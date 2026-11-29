@@ -21,6 +21,8 @@ const it = {
   seasonTitle: (year: number) => `Stagione ${year}`,
   historyTitle: "Anno per anno",
   historyNote: "Giorni con almeno un incendio nell'area, archivio VIIRS S-NPP.",
+  historyRank: (year: number, days: number, rank: number, of: number, median: number) =>
+    `Il ${year} è al ${rank}° posto su ${of} anni per giorni con incendi: ${days}, contro una mediana di ${median} negli altri anni.`,
   detections: "rilevazioni",
   fires: "di incendi di vegetazione",
   fireDays: "giorni con incendi",
@@ -80,6 +82,8 @@ const en: Text = {
   seasonTitle: (year: number) => `Season ${year}`,
   historyTitle: "Year by year",
   historyNote: "Days with at least one fire in the area, VIIRS S-NPP archive.",
+  historyRank: (year: number, days: number, rank: number, of: number, median: number) =>
+    `${year} ranks ${rank} of ${of} years by days with fires: ${days}, against a median of ${median} in the other years.`,
   detections: "detections",
   fires: "of vegetation fires",
   fireDays: "days with fires",

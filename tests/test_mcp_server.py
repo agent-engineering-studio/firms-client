@@ -221,8 +221,8 @@ def test_main_runs_stdio_or_explains_the_extra(
 
     monkeypatch.setattr(m, "build_server", lambda: Fake())
     m.main([])
-    m.main(["--http", "8769", "--host", "0.0.0.0"])
-    assert ran == ["stdio", "streamable-http {'host': '0.0.0.0', 'port': 8769}"]
+    m.main(["--http", "8770", "--host", "0.0.0.0"])
+    assert ran == ["stdio", "streamable-http {'host': '0.0.0.0', 'port': 8770}"]
 
     def missing() -> None:
         raise ModuleNotFoundError("No module named 'mcp'", name="mcp")

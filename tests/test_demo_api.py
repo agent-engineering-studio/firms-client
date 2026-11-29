@@ -119,7 +119,17 @@ def test_season_is_facts_with_points(tmp_path: Path) -> None:
     assert len(body["points"]) == 4 and sum(p["fire"] for p in body["points"]) == 3
     assert older["facts"]["measured"] is False and older["facts"]["fires"] is None
     assert older["facts"]["not_measured_because"] == "archive_missing"
-    assert history["years"] == [{"year": LAST, "detections": 4, "fires": 3, "fire_days": 2}]
+    assert history["years"] == [
+        {
+            "year": LAST,
+            "detections": 4,
+            "fires": 3,
+            "fire_days": 2,
+            "rank": None,
+            "of": None,
+            "median_others": None,
+        }
+    ]
 
 
 def test_without_a_key_the_last_days_are_not_measured(tmp_path: Path) -> None:
@@ -185,3 +195,24 @@ def test_settings_from_env(tmp_path: Path) -> None:
         demo.settings_from_env({"FIRMS_UI_RADIUS_KM": "90"})
     with pytest.raises(ValueError):
         demo.settings_from_env({"FIRMS_UI_NRT_SOURCE": "VIIRS_SNPP_SP"})
+
+
+def test_history_ranks_each_season_against_the_others(tmp_path: Path) -> None:
+    def year_with(days: int, year: int) -> list[Any]:
+        text = "\n".join(
+            [HEADER, *(row(38.1, 13.35, f"{year}-07-{d:02d}") for d in range(1, days + 1))]
+        )
+        return list(demo.parse_csv(text))
+
+    with ready_client(tmp_path) as client:
+        store = client.app.state.api.store  # type: ignore[attr-defined]
+        store.years = {2021: year_with(5, 2021), 2022: year_with(1, 2022), 2023: year_with(9, 2023)}
+        years = {y["year"]: y for y in client.get("/api/history").json()["years"]}
+    assert [
+        (y, years[y]["fire_days"], years[y]["rank"], years[y]["of"]) for y in sorted(years)
+    ] == [
+        (2021, 5, 2, 3),
+        (2022, 1, 3, 3),
+        (2023, 9, 1, 3),
+    ]
+    assert years[2023]["median_others"] == 3.0

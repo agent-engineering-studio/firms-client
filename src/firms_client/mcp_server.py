@@ -757,7 +757,7 @@ def build_server(transport: httpx.AsyncBaseTransport | None = None) -> MCPServer
 def main(argv: list[str] | None = None) -> None:
     """Run the server over stdio, or over HTTP at ``http://host:port/mcp``.
 
-    HTTP is for a container (``firms-mcp --http 8769 --host 0.0.0.0``); the
+    HTTP is for a container (``firms-mcp --http 8770 --host 0.0.0.0``); the
     MAP_KEY stays in the server's environment either way.
     """
     import argparse

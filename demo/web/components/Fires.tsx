@@ -71,6 +71,7 @@ function Counts({ t, facts }: { t: Text; facts: AreaFacts }) {
 
 function Years({ t, history, year, onYear }: { t: Text; history: History; year: number | null; onYear: (y: number) => void }) {
   const top = Math.max(1, ...history.years.map((y) => y.fire_days));
+  const chosen = history.years.find((y) => y.year === year);
   return (
     <>
       <ul className="firms-years" aria-label={t.historyTitle}>
@@ -88,6 +89,11 @@ function Years({ t, history, year, onYear }: { t: Text; history: History; year: 
           </li>
         ))}
       </ul>
+      {chosen && chosen.rank !== null && chosen.of !== null && chosen.median_others !== null && (
+        <p className="firms-small">
+          {t.historyRank(chosen.year, chosen.fire_days, chosen.rank, chosen.of, chosen.median_others)}
+        </p>
+      )}
       <p className="firms-small firms-muted">{t.historyNote}</p>
     </>
   );

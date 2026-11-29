@@ -252,3 +252,39 @@ def test_misplaced_starts_with_the_cell_limen_raised_on() -> None:
     grid = LaeaGrid.anchored((17, 4), (first["x"], first["y"]))
     centres = [((int(r["row_idx"]), int(r["col_idx"])), (r["lat"], r["lon"])) for r in rows]
     assert grid.misplaced(centres) == [(0, 0), (3, 250), (411, 9), (120, 120)]
+
+
+FRP_HEADER = "latitude,longitude,acq_date,acq_time,frp,type"
+FRP_SETS = [
+    ["38.1,13.3,2023-07-25,1201,12.5,0", "38.1,13.3,2023-07-25,1330,40.25,0"],
+    # A plant inside the perimeter, a row with no FRP, a row with no type.
+    [
+        "38.1,13.3,2023-07-25,1201,12.5,0",
+        "38.1,13.3,2023-07-25,1201,900,2",
+        "38.1,13.3,2023-07-26,1201,,0",
+        "38.1,13.3,2023-07-26,1201,7,",
+    ],
+    ["38.1,13.3,2023-07-25,1201,,0"],
+    ["38.1,13.3,2023-07-25,1201,900,2"],
+    ["38.1,13.3,2023-07-25,1201,0,0"],
+    [],
+]
+
+
+@pytest.mark.parametrize("rows", FRP_SETS)
+def test_total_frp_is_limens_sum_inside_a_perimeter(rows: list[str]) -> None:
+    hotspots = firms.parse_csv("\n".join([FRP_HEADER, *rows]))
+    theirs = limen.perimeter_frp(hotspots)
+    ours = firms.total_frp(hotspots)
+    assert (None if ours is None else (ours.total_mw, ours.detections)) == theirs
+
+
+def test_total_frp_not_measured_is_none_and_untyped_rows_are_opt_in() -> None:
+    hotspots = firms.parse_csv("\n".join([FRP_HEADER, *FRP_SETS[1]]))
+    assert firms.total_frp(hotspots) == firms.FrpTotal(total_mw=12.5, detections=1)
+    assert firms.total_frp(hotspots, include_untyped=True) == firms.FrpTotal(19.5, 2)
+    assert firms.total_frp([]) is None
+    # A measured zero is a measure.
+    assert firms.total_frp(
+        firms.parse_csv("\n".join([FRP_HEADER, *FRP_SETS[4]]))
+    ) == firms.FrpTotal(0.0, 1)

@@ -302,12 +302,14 @@ never written to a log or an answer (a test checks both).
 Two more containers, on request:
 
 ```bash
-docker compose --profile notebook up -d   # JupyterLab on the notebooks: http://127.0.0.1:8890
-docker compose --profile mcp up -d        # the MCP server over HTTP: http://127.0.0.1:8769/mcp
+docker compose --profile notebook up -d   # JupyterLab on the notebooks: http://127.0.0.1:8883
+docker compose --profile mcp up -d        # the MCP server over HTTP: http://127.0.0.1:8770/mcp
 docker compose run --rm cli --help        # the command line
 ```
 
-`make up`, `make demo`, `make down` and `make logs` do the same. The
+`make up`, `make demo`, `make docker`, `make down` and `make logs` do the
+same; `make init` installs every extra and downloads the Italian archives
+without Docker, and `make help` lists every target. The
 notebooks are in [`notebooks/`](notebooks/README.md): a national fire
 history, one season against the others, how much to trust a detection, and
 per-cell features for a model. Installing it for a Comune, licences
@@ -840,6 +842,46 @@ On the faulty answers `check_text` alone catches 13 of the 21 faults; the 8
 it misses are numbers that exist in the facts, said of the wrong one. A
 model's answers can be added with `ask` and `label` (paid, #24).
 
+### A note for a trigger
+
+Something watches an area, and someone must be told what the satellite saw
+there in the last days. `note_facts` composes it from what the library
+measures: the fires in the area (a box, or a polygon of plain
+coordinates), how far the place of the largest events can be trusted, how
+often FIRMS sees a fire of that size, and **the days of the window the
+satellite had no data**. On those days no detection says nothing.
+
+```python
+from datetime import date
+
+from firms_client import missing_days, note_facts, write_note
+
+down = await missing_days(client)  # the service's own table of days with no data
+facts = note_facts(
+    rows,
+    (13.0, 38.0, 13.5, 38.3),
+    start=date(2022, 7, 24),
+    end=date(2022, 7, 30),
+    product="viirs-snpp",
+    missing=down,
+)
+note = await write_note(facts)  # or write_note(facts, ClaudeWriter(), lang="it")
+print(note.text)
+# From 2022-07-24 to 2022-07-30 FIRMS (viirs-snpp) saw 4 detections of vegetation
+# fires in the area on 2 days, in 2 events. … On 4 of the 7 days of the window
+# (2022-07-27 to 2022-07-30) VIIRS_SNPP has no data in FIRMS: on those days a fire
+# is not measured, not absent. This is not an alert.
+```
+
+`verdict` is `fires_seen`, `no_fire_seen` or `not_measured` (nothing read,
+or no day of the window with data): never «no fire». Without a writer the
+text is composed by code. A writer's text is checked: a number that is not
+in the facts, or the days with no data left out, and it is asked again;
+if it still strays, the code's sentence is returned, with the reason in
+`note.problems`. What the check cannot see is a true number said of the
+wrong fact, as for `check_text`. The trigger, its thresholds and what to
+do next are the application's.
+
 ### Grounded alert bulletins
 
 When the trigger finds a new event, an LLM can draft the few lines an
@@ -1178,6 +1220,8 @@ All checked against the live service on 3 November 2026.
 | `static_mask_from_archives({year: text}, *, country)`, `static_mask_filename(country, first, last)` | pure | the mask from archives you fetched yourself, and its file name |
 | `WorldCover.local(directory=None)`, `worldcover_path(url, directory=None)`, `WORLDCOVER_DIR` | pure | the local tiles and never the bucket (`None` when there is none); where a tile lives |
 | `LaeaGrid.anchored(cell, south_west, *, size_m)`, `grid.misplaced(centres)` | pure | a grid kept in a table, rebuilt from one cell and checked on a sample |
+| `total_frp(hotspots, *, include_untyped=False)` → `FrpTotal \| None` | pure | the summed FRP of the vegetation-fire detections, with their count; `None` is not measured |
+| `note_facts(rows, area, *, start, end, product, missing, …)`, `note_text(facts, lang)`, `write_note(facts, writer=None)` → `Note`, `check_note` | pure / async | what FIRMS saw in an area and a window, and the days it had no data; worded by code or by a checked writer |
 | `ARCHIVE_BASE`, `AREA_API_BASE` | constants | the roots of the country archives and of the area API |
 | `within(hotspots, bbox)` | pure | the hotspots inside a bbox: one region of a country |
 | `cell_stats(hotspots, grid, *, cells, mask, land)` → `{cell: CellStats}` | pure | fire-days, land under the fires and distance from static sources, per cell |
