@@ -745,8 +745,10 @@ Where the defaults look worse, the reason is not the rules:
   (4,403 type-0 detections in 2025, against 17,533 in Italy), so the same
   number of mistakes weighs four times as much. In absolute terms they are
   as many as in Italy (540 and 530), and they sit on industrial sites the
-  mask knows: Dunkirk, Fos-sur-Mer, Le Havre, Feyzin, Donges, a landfill
-  north-east of Paris, where FIRMS types the same place now 0, now 2.
+  mask knows (82 % at places FIRMS types 1-3 at other times; by
+  OpenStreetMap, the largest are the refineries and chemical plants of
+  Dunkirk, Lavéra, Gonfreville by Le Havre, Feyzin and Donges), where
+  FIRMS types the same place now 0, now 2.
 - **Turkey, 310 static detections left**: most of them are sources younger
   than the `persistent` rule allows (6 years). The two largest, near Soma
   (39.12, 27.53) and Aliağa (38.76, 26.94), burnt from 2023 and 2024 and
@@ -846,6 +848,16 @@ for 400 events read from the bucket), with the rules of 0.12.0 in brackets:
 |---|---:|---:|---:|---:|---:|
 | the 100 largest | 70% (76%) | – (14%) | 25% (9%) | 5% (1%) | – |
 | 300 at random | 40% (48%) | 7% (23%) | 37% (13%) | 0.3% (–) | 16% (16%) |
+
+What the 16 % `other` are (47 of the 300): not quarries, landfills or
+beaches, but the faintest detections. 43 are a single hotspot, 33 seen by
+day only, with a median FRP of 2.6 MW; 46 are on built-up land, one on
+bare ground (the summit of Stromboli). 13 fall in or next to a cell the
+static mask of 2012-2024 knows; 38 of the 47 are north of 44° N, mostly in the
+towns and industrial areas of the Po plain. Several of the night ones sit
+on plants: the Sarroch refinery, the Terni steelworks, Colleferro. The others, a weak pixel on a roof or a yard
+by day, may be small industrial heat or a false alarm of the hot surface;
+there is no truth to tell them apart, and the label `other` says just that.
 
 Crop burning comes from June to October, after the harvest; the clearest
 cases are on the Apulian plain, on 92-96% cropland. One limit shows up
