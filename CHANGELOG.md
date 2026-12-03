@@ -6,8 +6,23 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
-The area API and `ClaudeWriter` checked against the live services on
-2026-12-03 (#14, #24).
+## [0.13.0] - 2026-12-03
+
+Built on limen-common (retry policy, data folder, box, reliability); no
+clock in the library; the MAP_KEY out of every message and log; detections
+near active volcanoes; crop burning measured against EFFIS and new default
+`BurningRules`; training sets; a static-source classifier for places with no
+history; WorldCover tiles downloaded in bulk. The area API and `ClaudeWriter`
+checked against the live services on 2026-12-03 (#14, #24).
+
+**Breaking:** without `last_year`/`until`, `fetch_static_mask`,
+`season_anomaly`, `latest_archive`, `fire_history`, `season_digest`, and
+`area_digest`/`trust_at` with `mask_country`, now need `today=` (the
+library does not read the clock; the CLI passes it); `last_archive_year`
+needs `today`. `select()` drops rows within 8 km of an active volcano
+(`volcano_km=None` keeps them). The default near-real-time source of the
+CLI, `area_digest` and the demo is `VIIRS_NOAA20_NRT` (S-NPP NRT has had no
+data since 2026-11-02). `RetryPolicy` defaults to 3 retries (4 tries).
 
 ### Added
 
@@ -33,6 +48,65 @@ The area API and `ClaudeWriter` checked against the live services on
   31-day `fetch_area_range` is 7 requests with no duplicate row and both
   edge days, the default source is up to date; with `ANTHROPIC_API_KEY`
   and the `claude` extra, one grounded bulletin on a real event.
+- `Hotspot.acq_date_local`: the day of the overpass in Italy (Europe/Rome,
+  through `zoneinfo`), next to `acq_date`, which stays the UTC day FIRMS
+  writes. `local_date(acq_date, acq_time, tz=LOCAL_TZ)` for another zone,
+  `acquired_at(acq_date, acq_time)` and `Hotspot.acquired_at` for the aware
+  UTC instant. On the Italian VIIRS S-NPP archives 2012-2025 the night
+  passes fall from 23:00 to 02:59 UTC; the 10,012 detections of 23:xx UTC
+  (2.9 % of 342,236; 4,855 of the 208,897 fires `select()` keeps, 2.3 %) are
+  dated the next day in Rome. None of the 5,076 MODIS detections of 2025 is.
+  ([#49])
+- `firms_client.redaction`: `redact(text, *keys)` (also `firms_client.redact`),
+  `scrub(error, *keys)`, `redacting(*keys)` and `RedactingFilter`. The key is
+  replaced by `***` where a FIRMS URL carries it (after `area/csv/` and
+  `data_availability/csv/`, the `MAP_KEY=` parameter), and wherever a key
+  this library has sent appears (from 8 characters up, kept in memory only,
+  so a proxy URL loses it too). ([#49])
+- `Reliability.common()`: the answer of `trust()` as a
+  `limen_common.Reliability`, the same score and reasons, not measured when
+  the score is `None`. Its `level` reads the shared cut-offs (fair from 0.4,
+  good from 0.7): the mixed land part (0.3) and built-up ground (0.2) are
+  `poor`, a clear place (1.0) `good`. `reliable` keeps `RELIABLE_FROM` (0.5).
+  ([#50])
+- `FIRMS_CLIENT_DATA_DIR` (`ENV_DATA_DIR_COMMON`): the name every Limen
+  library reads for its own folder. `BoxLike`: a `BBox` or a plain 4-tuple,
+  what every function taking a box accepts. ([#50])
+- Tests: no call in `src/` reads the clock (`date.today()`, `datetime.now()`,
+  `time.time()` and the like; the CLI excepted); a failing request
+  (connection refused, HTTP 400, 500, an error page echoing the URL) leaves
+  no key in the exception, its chain, its request's URL, its traceback, the
+  `httpx` log lines or the CLI's message.
+- Active volcanoes (`firms_client.volcanoes`, #15): `near_volcano(lat, lon,
+  *, radius_km=VOLCANO_RADIUS_KM)` → `NearVolcano` (`volcano`,
+  `distance_km`, `describe()`, `as_dict()`) or `None`, and
+  `active_volcanoes()` → `tuple[Volcano, ...]`: the 174 volcanoes with an
+  eruption since 2012 in the Smithsonian Global Volcanism Program's
+  *Volcanoes of the World* (Holocene list, public WFS layer, read on
+  2026-12-03; only number, name, country, position and last eruption year
+  are kept), shipped as `data/volcanoes.csv` and rebuilt by
+  `tools/build_volcanoes.py`. In Italy: Etna and Stromboli. Vesuvius (last
+  eruption 1944) is not on it: 543 `type` 0 detections within 8 km of its
+  summit, 369 of them in July 2017 and August 2025. A rule around the
+  cells the archives label `type` 1 was not chosen for that reason: FIRMS
+  labelled 4 Vesuvius detections `type` 1, and the 2012-2025 mask has a
+  `type` 1 cell there.
+- `VOLCANO_RADIUS_KM` = 8 km, measured on Etna, 2012-2025: 80 % of Italy's
+  `type` 0 detections fall in June-September; within 8 km of Etna's summit
+  33 % do (157 of 473), and every 1-km ring from 3 to 9 km stays at or
+  below 45 %; from 10 to 15 km it is 75-92 %, the fire season. The 2025 lava
+  flow reaches 5.2 km. The cost: 157 June-September detections in 14 years
+  within 8 km that may include wildfires. Stromboli (about 3 km across) is
+  inside the radius whole.
+- `classify_burning(..., volcano_km=VOLCANO_RADIUS_KM)` says `volcanic`
+  when at least half of an event's hotspots are near an active volcano,
+  whatever the land: the Etna event of 16-21 February 2025 (25 hotspots)
+  was `wildfire, natural vegetation 86%`, and is now `volcanic: 100% of
+  the hotspots near an active volcano (Etna, 3.3 km from the summit)`.
+- `bulletin_facts(..., volcano_km=VOLCANO_RADIUS_KM)`: a `volcano` fact
+  (`name`, `distance_km`, `share_of_event`, `source`) and a caveat «near an
+  active volcano»; `facts.area` (and so `note_facts`): `volcano`, the
+  detections left out as near one, with a note, and `note_text` says it.
 
 ### Changed
 
@@ -72,56 +146,6 @@ The area API and `ClaudeWriter` checked against the live services on
   countries of the box untyped (over `6,36,19,47.6`, 40 of the 56 NOAA-20
   rows of 5 days left without `type` were in Algeria, Tunisia, Croatia and
   Bosnia); the traps table records the check of 2026-12-03.
-
-### Fixed
-
-- `check_grounding` no longer rejects a share written as a percentage
-  (0.463 as "46%" or "46,3%"): every one of the 46 problems it found in 24
-  first drafts of Opus 5.5 was that, and 13 of 24 bulletins cost a second
-  request for nothing. Rounding is half-up too ("29%" for 0.285).
-- `check_grounding` reads times as "11.23", dates as "22.07.2025", years as
-  "'25" and thousands with a no-break space, and accepts them only when
-  they are those of the facts; negative numbers ("-0,4", "−0.4") are
-  checked, with the sign free, instead of skipped; a place named in
-  `season.of` is in the facts.
-The library reads no clock, keeps the MAP_KEY out of every message, and
-stands on [limen-common](https://github.com/agent-engineering-studio/limen-common)
-for its retry policy, data folder, box and reliability. ([#49], [#50])
-
-### Added
-
-- `Hotspot.acq_date_local`: the day of the overpass in Italy (Europe/Rome,
-  through `zoneinfo`), next to `acq_date`, which stays the UTC day FIRMS
-  writes. `local_date(acq_date, acq_time, tz=LOCAL_TZ)` for another zone,
-  `acquired_at(acq_date, acq_time)` and `Hotspot.acquired_at` for the aware
-  UTC instant. On the Italian VIIRS S-NPP archives 2012-2025 the night
-  passes fall from 23:00 to 02:59 UTC; the 10,012 detections of 23:xx UTC
-  (2.9 % of 342,236; 4,855 of the 208,897 fires `select()` keeps, 2.3 %) are
-  dated the next day in Rome. None of the 5,076 MODIS detections of 2025 is.
-  ([#49])
-- `firms_client.redaction`: `redact(text, *keys)` (also `firms_client.redact`),
-  `scrub(error, *keys)`, `redacting(*keys)` and `RedactingFilter`. The key is
-  replaced by `***` where a FIRMS URL carries it (after `area/csv/` and
-  `data_availability/csv/`, the `MAP_KEY=` parameter), and wherever a key
-  this library has sent appears (from 8 characters up, kept in memory only,
-  so a proxy URL loses it too). ([#49])
-- `Reliability.common()`: the answer of `trust()` as a
-  `limen_common.Reliability`, the same score and reasons, not measured when
-  the score is `None`. Its `level` reads the shared cut-offs (fair from 0.4,
-  good from 0.7): the mixed land part (0.3) and built-up ground (0.2) are
-  `poor`, a clear place (1.0) `good`. `reliable` keeps `RELIABLE_FROM` (0.5).
-  ([#50])
-- `FIRMS_CLIENT_DATA_DIR` (`ENV_DATA_DIR_COMMON`): the name every Limen
-  library reads for its own folder. `BoxLike`: a `BBox` or a plain 4-tuple,
-  what every function taking a box accepts. ([#50])
-- Tests: no call in `src/` reads the clock (`date.today()`, `datetime.now()`,
-  `time.time()` and the like; the CLI excepted); a failing request
-  (connection refused, HTTP 400, 500, an error page echoing the URL) leaves
-  no key in the exception, its chain, its request's URL, its traceback, the
-  `httpx` log lines or the CLI's message.
-
-### Changed
-
 - **Nothing in the library reads the clock** ([#49]). A default that meant
   "last year" now needs the day it is said on, as a keyword-only `today`
   (`now` for `sync`), else `ValueError` saying so; passing `last_year` (or
@@ -170,53 +194,6 @@ for its retry policy, data folder, box and reliability. ([#49], [#50])
   `FireEvent.bbox` and the box of a note return a `BBox`. The CLI's
   `--bbox` is checked by `BBox.of`: a box upside down (west > east, south >
   north) or out of range is now refused at once.
-
-### Deprecated
-
-- `firms_client.RetryPolicy` (and `firms_client.retry.RetryPolicy`): it is
-  now `limen_common.http.RetryPolicy` under its old name, with a
-  `DeprecationWarning`; it still takes `attempts=` (tries in all, mapped to
-  `retries = attempts - 1`), `transport_errors=False` (honoured) and
-  `.delay(attempt, retry_after)`. It goes in 0.14: use
-  `limen_common.http.RetryPolicy(retries=...)`. ([#50])
-
-[#49]: https://github.com/agent-engineering-studio/firms-client/issues/49
-[#50]: https://github.com/agent-engineering-studio/firms-client/issues/50
-### Added
-
-- Active volcanoes (`firms_client.volcanoes`, #15): `near_volcano(lat, lon,
-  *, radius_km=VOLCANO_RADIUS_KM)` → `NearVolcano` (`volcano`,
-  `distance_km`, `describe()`, `as_dict()`) or `None`, and
-  `active_volcanoes()` → `tuple[Volcano, ...]`: the 174 volcanoes with an
-  eruption since 2012 in the Smithsonian Global Volcanism Program's
-  *Volcanoes of the World* (Holocene list, public WFS layer, read on
-  2026-12-03; only number, name, country, position and last eruption year
-  are kept), shipped as `data/volcanoes.csv` and rebuilt by
-  `tools/build_volcanoes.py`. In Italy: Etna and Stromboli. Vesuvius (last
-  eruption 1944) is not on it: 543 `type` 0 detections within 8 km of its
-  summit, 369 of them in July 2017 and August 2025. A rule around the
-  cells the archives label `type` 1 was not chosen for that reason: FIRMS
-  labelled 4 Vesuvius detections `type` 1, and the 2012-2025 mask has a
-  `type` 1 cell there.
-- `VOLCANO_RADIUS_KM` = 8 km, measured on Etna, 2012-2025: 80 % of Italy's
-  `type` 0 detections fall in June-September; within 8 km of Etna's summit
-  33 % do (157 of 473), and every 1-km ring from 3 to 9 km stays at or
-  below 45 %; from 10 to 15 km it is 75-92 %, the fire season. The 2025 lava
-  flow reaches 5.2 km. The cost: 157 June-September detections in 14 years
-  within 8 km that may include wildfires. Stromboli (about 3 km across) is
-  inside the radius whole.
-- `classify_burning(..., volcano_km=VOLCANO_RADIUS_KM)` says `volcanic`
-  when at least half of an event's hotspots are near an active volcano,
-  whatever the land: the Etna event of 16-21 February 2025 (25 hotspots)
-  was `wildfire, natural vegetation 86%`, and is now `volcanic: 100% of
-  the hotspots near an active volcano (Etna, 3.3 km from the summit)`.
-- `bulletin_facts(..., volcano_km=VOLCANO_RADIUS_KM)`: a `volcano` fact
-  (`name`, `distance_km`, `share_of_event`, `source`) and a caveat «near an
-  active volcano»; `facts.area` (and so `note_facts`): `volcano`, the
-  detections left out as near one, with a note, and `note_text` says it.
-
-### Changed
-
 - `select(..., volcano_km=VOLCANO_RADIUS_KM)`: with `vegetation_only`, a
   row within 8 km of the summit of an active volcano is dropped whatever
   its `type` (`volcano_km=None` keeps it). VIIRS S-NPP, Italy 2025: 14,880
@@ -298,9 +275,6 @@ for its retry policy, data folder, box and reliability. ([#49], [#50])
 - `classify_burning_async(event, land, rules=None, *, sample, radius_m)`:
   `classify_burning` in a worker thread (`asyncio.to_thread`), so async
   code does not block its loop on WorldCover reads.
-
-### Changed
-
 - `WorldCover` reads one position at a time under a lock, so one instance
   may be shared by threads (`asyncio.gather` of `classify_burning_async`):
   a GDAL dataset is not safe across threads.
@@ -313,6 +287,33 @@ for its retry policy, data folder, box and reliability. ([#49], [#50])
   16 MB to 1 GB made no measurable difference. A faster mode was measured
   and not added: `sample=1` changes 26 of the 400 verdicts, the event's
   centre alone at 95 m changes 63, for a few seconds saved.
+
+### Deprecated
+
+- `firms_client.RetryPolicy` (and `firms_client.retry.RetryPolicy`): it is
+  now `limen_common.http.RetryPolicy` under its old name, with a
+  `DeprecationWarning`; it still takes `attempts=` (tries in all, mapped to
+  `retries = attempts - 1`), `transport_errors=False` (honoured) and
+  `.delay(attempt, retry_after)`. It goes in 0.14: use
+  `limen_common.http.RetryPolicy(retries=...)`. ([#50])
+
+[#49]: https://github.com/agent-engineering-studio/firms-client/issues/49
+[#50]: https://github.com/agent-engineering-studio/firms-client/issues/50
+
+### Fixed
+
+- `check_grounding` no longer rejects a share written as a percentage
+  (0.463 as "46%" or "46,3%"): every one of the 46 problems it found in 24
+  first drafts of Opus 5.5 was that, and 13 of 24 bulletins cost a second
+  request for nothing. Rounding is half-up too ("29%" for 0.285).
+- `check_grounding` reads times as "11.23", dates as "22.07.2025", years as
+  "'25" and thousands with a no-break space, and accepts them only when
+  they are those of the facts; negative numbers ("-0,4", "−0.4") are
+  checked, with the sign free, instead of skipped; a place named in
+  `season.of` is in the facts.
+The library reads no clock, keeps the MAP_KEY out of every message, and
+stands on [limen-common](https://github.com/agent-engineering-studio/limen-common)
+for its retry policy, data folder, box and reliability. ([#49], [#50])
 
 ## [0.12.0] - 2026-11-29
 
