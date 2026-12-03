@@ -55,7 +55,7 @@ async def load() -> tuple[list, object, object]:
             if found is None:
                 raise SystemExit(f"no {VIIRS_SNPP.slug} archive for {COUNTRY} in {year}")
             rows += found
-        mask = await fetch_static_mask(client, COUNTRY, retry=retry)
+        mask = await fetch_static_mask(client, COUNTRY, retry=retry, today=date.today())
         missing = await missing_days(client, retry=retry)
     return rows, mask, missing
 

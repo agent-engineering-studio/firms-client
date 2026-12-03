@@ -41,6 +41,8 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal
 
+from limen_common.http import RetryPolicy
+
 from firms_client.client import default_directory, fetch_archive
 from firms_client.hotspots import (
     ACTIVE_VOLCANO,
@@ -49,8 +51,7 @@ from firms_client.hotspots import (
     Hotspot,
     parse_csv,
 )
-from firms_client.retry import RetryPolicy
-from firms_client.sources import VIIRS_SNPP, ArchiveProduct, archive_years, last_archive_year
+from firms_client.sources import VIIRS_SNPP, ArchiveProduct, archive_years, resolve_last_year
 from firms_client.summary import TYPE_NAMES
 from firms_client.volcanoes import VOLCANO_RADIUS_KM, NearVolcano, near_volcano
 
@@ -303,14 +304,17 @@ async def fetch_static_mask(
     rules: MaskRules | None = None,
     directory: Path | None = None,
     retry: RetryPolicy | None = None,
+    today: date | None = None,
 ) -> StaticMask:
     """The mask of ``country`` from its archives, built once and saved next to them.
 
-    Years default to the whole product up to last year. The mask is saved as
+    Years default to the whole product up to the year before ``today``: pass
+    ``last_year`` or ``today`` (:class:`ValueError` without either, since the
+    library does not read the clock). The mask is saved as
     ``static-mask_{product}_{country}_{first}-{last}.json`` in the data
     directory and read from there afterwards; delete it to rebuild.
     """
-    last = last_year if last_year is not None else last_archive_year()
+    last = resolve_last_year(last_year, today, "fetch_static_mask")
     first = first_year if first_year is not None else product.first_year
     rules = rules or MaskRules()
     folder = directory or default_directory()

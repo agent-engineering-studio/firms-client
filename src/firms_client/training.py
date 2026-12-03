@@ -84,7 +84,7 @@ from typing import TYPE_CHECKING, Any, Final, TextIO
 from firms_client.cells import DegreeGrid, Grid, LaeaGrid, laea
 from firms_client.events import cluster
 from firms_client.hotspots import OFFSHORE, VEGETATION_FIRE, Hotspot
-from firms_client.sources import VIIRS_SNPP, ArchiveProduct, BBox
+from firms_client.sources import VIIRS_SNPP, ArchiveProduct, BoxLike
 
 if TYPE_CHECKING:
     from firms_client.landcover import BurningRules, LandCover
@@ -182,7 +182,7 @@ def _daily(latitude: float, product: ArchiveProduct) -> bool:
     return abs(latitude) >= DAILY_FROM_LATITUDE[product.slug]
 
 
-def grid_cells[C: Hashable](grid: Grid[C], bbox: BBox) -> list[C]:
+def grid_cells[C: Hashable](grid: Grid[C], bbox: BoxLike) -> list[C]:
     """The cells of ``grid`` whose centre is inside ``bbox`` (west, south, east, north).
 
     For :class:`~firms_client.LaeaGrid` and :class:`~firms_client.DegreeGrid`;
@@ -284,7 +284,7 @@ def build_training_set[C: Hashable](
     grid: Grid[C],
     start: date,
     end: date,
-    bbox: BBox | None = None,
+    bbox: BoxLike | None = None,
     cells: Iterable[C] | None = None,
     mask: StaticMask | None = None,
     missing: MissingDays | None = None,

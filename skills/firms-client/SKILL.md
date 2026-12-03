@@ -22,10 +22,20 @@ pip install "firms-client[landcover]"            # + ESA WorldCover
 firms init Italy --bbox 6,35,19,48               # once: archives + WorldCover tiles, offline after
 ```
 
-The data go to `$DATA_ROOT/firms-client` (else `~/.cache/firms-client`).
+The data go to `$FIRMS_CLIENT_DATA_DIR` (or the older `FIRMS_DATA_DIR`),
+else `$DATA_ROOT/firms-client`, else `~/.cache/firms-client`.
 The archives need no key. The area API needs a free MAP_KEY in
 `FIRMS_MAP_KEY`, from the environment or `.env`. It is a secret: never
-write it into code, logs, notebooks or a URL you print.
+write it into code, logs, notebooks or a URL you print. The library keeps
+it out of its own errors and of the `httpx` log lines (`***`); use
+`redact(text)` on anything else that holds a URL.
+
+The library never reads the clock: pass `today=date.today()` (or
+`last_year=`) where a default means "last year" (`fetch_static_mask`,
+`season_anomaly`, `fire_history`, `season_digest`, `latest_archive`, the
+`mask_country` of `area_digest` and `trust_at`), `now=` to `sync`; without
+it they raise `ValueError`. Dates are UTC (`acq_date`); the day in Italy is
+`Hotspot.acq_date_local`. Retries: `retry=limen_common.http.RetryPolicy()`.
 
 ## Recipes
 
@@ -58,7 +68,8 @@ asyncio.run(main())
 ```
 
 - Where a detection can be trusted: `facts.place(lat, lon, mask=mask, land=land)`
-  or `trust(...)`; `mask = await fetch_static_mask(client, "Italy")`,
+  or `trust(...)` (`.common()`: a `limen_common.Reliability`);
+  `mask = await fetch_static_mask(client, "Italy", today=date.today())`,
   `with WorldCover.synced() as land: ...`.
 - What burnt: `classify_burning(event, land)`: `wildfire`, `crop_burning`,
   `cropland_fire`, `mixed`, `other`, `unknown`. A heuristic from the land,

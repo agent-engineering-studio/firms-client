@@ -6,12 +6,12 @@ from typing import Any
 
 import httpx
 import pytest
+from limen_common.http import RetryPolicy
 
 from firms_client import (
     MODIS,
     VIIRS_SNPP,
     InitReport,
-    RetryPolicy,
     WorldCover,
     download_worldcover,
     download_worldcover_tile,

@@ -36,10 +36,10 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import (
     ARCHIVE_PRODUCTS,
-    RetryPolicy,
     StaticMask,
     WorldCover,
     archive_url,

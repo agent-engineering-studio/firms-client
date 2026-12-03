@@ -167,7 +167,9 @@ into 5-day requests:
 ```python
 from datetime import date
 
-from firms_client import RetryPolicy, fetch_area_range
+from limen_common.http import RetryPolicy
+
+from firms_client import fetch_area_range
 
 july = await fetch_area_range(
     client,
@@ -179,6 +181,19 @@ july = await fetch_area_range(
     retry=RetryPolicy(),  # 429, 5xx and dropped connections, with backoff
 )
 ```
+
+The retry policy is the one every Limen library shares,
+[`limen_common.http.RetryPolicy`](https://github.com/agent-engineering-studio/limen-common):
+429, 500, 502, 503 and 504 and transport errors are tried again, 3 times by
+default, the wait doubling from 1 s up to 30 s, a `Retry-After` honoured.
+`firms_client.RetryPolicy` is the same class under its 0.12 name; it still
+takes `attempts=` and `transport_errors=`, warns, and goes in 0.14.
+
+The MAP_KEY sits in the URL of the area API. It never leaves in a message:
+the errors of `fetch_area`, `map_key_status` and `data_availability` carry
+`***` in its place (their text and their request's URL), the `httpx` logger
+gets a filter that does the same to its request lines, and `redact(text)`
+does it to any text of yours (`firms_client.redaction` for the rest).
 
 The area API is near-real-time and is never cached. Its rows carry **no
 `type`**, so `select()` cannot drop industrial sources from them: see
@@ -222,7 +237,7 @@ from firms_client import ANSWER_RULES, answer_client, failure_message, fire_hist
 
 async with answer_client() as client:  # httpx.AsyncClient, 120 s timeout
     try:
-        await fire_history(client, "Italy", bbox=[12.4, 37.5, 15.7, 38.4])
+        await fire_history(client, "Italy", bbox=[12.4, 37.5, 15.7, 38.4], today=date.today())
     except Exception as error:
         message = failure_message(error)  # FirmsError, ValueError: for the asker
         if message is None:
@@ -231,14 +246,14 @@ async with answer_client() as client:  # httpx.AsyncClient, 120 s timeout
 
 | Function | Answers |
 |---|---|
-| `fire_history(client, country, *, product, first_year, last_year, bbox)` | detections and fires per year, from the open archives |
+| `fire_history(client, country, *, product, first_year, last_year, bbox, today)` | detections and fires per year, from the open archives |
 | `archive_digest(client, country, year, *, product, bbox, top_events)` | one year: by type and month, largest events, hottest cells |
 | `area_digest(client, bbox, *, map_key, source, days \| start+end, top_events, mask_country, land_cover)` | the area API, last days or any range; with `mask_country`, without static sources |
 | `season_digest(client, country, year, *, month, product, bbox, first_year)` | was this year or month unusual? rank, percentile, robust z (a tool server's `season_anomaly`) |
 | `export_geojson(client, country, year, filename, *, product, bbox, fires_only, directory)` | a GeoJSON file in `export_directory()`: `FIRMS_EXPORT_DIR`, default `exports/` in the data directory |
 | `fires_in_area(client, country, year, bbox, *, start, end, product, land_cover, top_events)` | facts: detections, fires, fire-days, the largest events and what burnt under them |
 | `event_facts(client, country, year, bbox, *, start, end, product, land_cover, places)` | facts for a bulletin about the largest event, with your places |
-| `trust_at(client, latitude, longitude, *, mask_country, land_cover)` | facts: how far a detection here reads as a vegetation fire, and the land around |
+| `trust_at(client, latitude, longitude, *, mask_country, land_cover, today)` | facts: how far a detection here reads as a vegetation fire, and the land around |
 | `detection_odds(area_ha, *, period)` | facts: how often FIRMS saw an Italian fire of that size |
 | `check_answer(text, answer_facts, *, lang, question)` | the numbers of a text the facts do not give |
 
@@ -314,14 +329,16 @@ Everything the library downloads goes to **one data directory**, and is
 read from there: the yearly archives, the static mask, the WorldCover copy,
 `sync.json`. Pass `directory=` to a function to choose another; otherwise:
 
-1. `$DATA_ROOT/firms-client`: `DATA_ROOT` is the data root the
+1. `$FIRMS_CLIENT_DATA_DIR`: this library's folder alone, under the name
+   every Limen library reads for its own (`limen_common.data_dir`);
+   `FIRMS_DATA_DIR`, the name before 0.13, still works, after it;
+2. `$DATA_ROOT/firms-client`: `DATA_ROOT` is the data root the
    agent-engineering-studio libraries share, each in its own folder
    (`/data/firms-client`, `/data/egms-client`, …);
-2. else `~/.cache/firms-client` (or `$XDG_CACHE_HOME/firms-client`).
+3. else `~/.cache/firms-client` (or `$XDG_CACHE_HOME/firms-client`).
 
-`DATA_ROOT` is read from the environment, else from a `.env` file in the
-current directory. `FIRMS_DATA_DIR`, if set, still overrides it, for
-compatibility. The MAP_KEY works the same way (`FIRMS_MAP_KEY`, environment
+Each is read from the environment, else from a `.env` file in the current
+directory. The MAP_KEY works the same way (`FIRMS_MAP_KEY`, environment
 or `.env`). `.env.example` lists every setting:
 
 ```bash
@@ -410,7 +427,9 @@ directory, and writes `sync.json` (what is there, and when). Running it
 again costs nothing: archives on disk are kept, the mask is read back, a
 WorldCover copy that already covers the box is left alone (on Italy: 8 s
 the first time with the archives cached, 0.5 s the second). In Python:
-`await sync(client, "Italy", worldcover=bbox)`. `WorldCover.synced()` reads
+`await sync(client, "Italy", worldcover=bbox, now=datetime.now(UTC))` (the library
+never reads the clock: `now` sets the last archive year and the `synced`
+of `sync.json`). `WorldCover.synced()` reads
 the local copy, and falls back to the bucket where there is none.
 
 The current year is not in the archives, and the area API is never
@@ -506,7 +525,7 @@ dataclass:
 | Field | Type | Example | Notes |
 |---|---|---|---|
 | `latitude`, `longitude` | `float` | `40.52`, `17.21` | degrees, WGS84 |
-| `acq_date` | `date` | `2025-07-24` | UTC |
+| `acq_date` | `date` | `2025-07-24` | UTC; `acq_date_local` is the day in Rome |
 | `acq_time` | `int` | `126` | UTC `HHMM`: `126` is 01:26 |
 | `confidence` | `str \| None` | `"n"`, `"high"`, `"87"` | as written; see `confidence_level` |
 | `frp_mw` | `float \| None` | `12.4` | fire radiative power, MW |
@@ -567,7 +586,7 @@ min_confidence_pct=None, min_frp_mw=0.0, volcano_km=8.0)`:
 | an error page with HTTP 200 instead of a CSV | `FirmsError` |
 | bad MAP_KEY or source (HTTP 400, plain text `Invalid MAP_KEY.`) | `FirmsError` |
 | area API, nothing detected (empty body) | `[]` |
-| 5xx, timeouts, network errors | `httpx` exceptions, untouched, unless you pass `retry=RetryPolicy()` |
+| 5xx, timeouts, network errors | `httpx` exceptions (the MAP_KEY replaced by `***`), unless you pass `retry=RetryPolicy()` |
 
 ---
 
@@ -602,7 +621,7 @@ from firms_client import LaeaGrid, cell_stats, select
 rows = []
 for year in range(2016, 2026):
     rows += await fetch_archive(client, VIIRS_SNPP, year, "Italy") or []
-mask = await fetch_static_mask(client, "Italy")
+mask = await fetch_static_mask(client, "Italy", today=date.today())
 grid = LaeaGrid()
 
 with WorldCover.synced() as land:  # firms sync Italy --worldcover … first
@@ -794,7 +813,7 @@ they fall in:
 ```python
 from firms_client import fetch_static_mask
 
-mask = await fetch_static_mask(client, "Italy")  # built once from 2012-last year, then cached
+mask = await fetch_static_mask(client, "Italy", today=date.today())  # 2012-last year, cached
 live = await fetch_area(client, MAP_KEY, "VIIRS_NOAA21_NRT", ITALY, days=1)
 fires = select(mask.label(live))  # industry, volcanoes and platforms drop out
 ```
@@ -888,7 +907,7 @@ archive year: rank, percentile and a robust z-score (median and MAD).
 ```python
 from firms_client import season_anomaly
 
-a = await season_anomaly(client, "Italy", 2017, month=7)
+a = await season_anomaly(client, "Italy", 2017, month=7, today=date.today())
 a.describe()  # '2017: 7,552, the highest of 14 years (robust z +3.8)'
 ```
 
@@ -1220,12 +1239,17 @@ the parts it knows, and says why:
 ```python
 from firms_client import WorldCover, fetch_static_mask, trust
 
-mask = await fetch_static_mask(client, "Italy")
+mask = await fetch_static_mask(client, "Italy", today=date.today())
 with WorldCover.synced() as land:
     trust(40.515, 17.195, mask=mask, land=land)
 # score 0.0: static land source, 545 fire-days over 14 years in the archives;
 #            built-up or bare ground 87%: hot surfaces and industry look like fires
 ```
+
+`.common()` gives the same answer as a `limen_common.Reliability`, the
+scale every Limen library shares: the same score and reasons, not measured
+when the score is `None`, and a `level` on the shared cut-offs (fair from
+0.4, good from 0.7).
 
 * `static`: 0 in a cell the static mask learnt (industry, flares, volcanoes);
 * `land`: WorldCover around the place, by the rules of `classify_burning`:
@@ -1389,13 +1413,13 @@ All checked against the live service on 3 November 2026.
 | `download_archive(…)` | async | the CSV's `Path` in the data directory, downloaded if missing |
 | `fetch_area(client, map_key, source, bbox, *, days=1, on_date=None, retry=None)` | async | detections over a bbox, 1-5 days |
 | `fetch_area_range(client, map_key, source, bbox, start, end, *, retry=None)` | async | any date range, in 5-day requests |
-| `RetryPolicy(attempts=3, backoff_s=1.0, max_backoff_s=30.0, …)` | type | opt-in retries for every fetch (`retry=`) |
+| `limen_common.http.RetryPolicy(retries=3, backoff_s=1.0, max_backoff_s=30.0, …)` | type | opt-in retries for every fetch (`retry=`); `RetryPolicy` is its deprecated 0.12 name |
 | `cluster(hotspots, *, radius_m=750.0, gap_days=1)` | pure | hotspots → `list[FireEvent]`, largest first |
 | `summarize(hotspots, *, top_events=10, top_cells=5, …)` | pure | a JSON-ready digest, a few KB, for people and LLMs |
-| `fetch_static_mask(client, country, *, product, first_year, last_year, rules)` | async | the static-source mask of a country, built once and cached |
+| `fetch_static_mask(client, country, *, product, first_year, last_year, rules, today)` | async | the static-source mask of a country, built once and cached |
 | `build_static_mask(hotspots, rules)`, `StaticMask.label/verdict/save/load`, `MaskRules` | pure | the same from rows you have |
 | `static_model()` → `StaticModel.probabilities/label`, `static_features`, `StaticFeatures`, `STATIC_FEATURES` | pure | the probability that a detection is a static source, for places with little history |
-| `season_anomaly(client, country, year, *, month, bbox, product)` | async | a year or month against the other archive years |
+| `season_anomaly(client, country, year, *, month, bbox, product, last_year, today)` | async | a year or month against the other archive years |
 | `anomaly(series, year)` → `Anomaly` | pure | the same for any `{year: value}` series |
 | `bulletin_facts(event, *, places, mask, anomaly, burning, region)`, `Place`, `nearest_places` | pure | the facts a bulletin may use |
 | `draft_bulletin(facts, writer, *, language, retries)` → `Bulletin`, `check_grounding` | async / pure | an LLM draft, checked against the facts |
@@ -1410,16 +1434,18 @@ All checked against the live service on 3 November 2026.
 | `confidence_level(raw)` | pure | MODIS % or VIIRS level → `"low"` / `"nominal"` / `"high"` |
 | `is_hotspot_csv(text)` | pure | is this a hotspot CSV, or an error page? |
 | `archive_url`, `archive_filename`, `area_url`, `area_windows`, `archive_years` | pure | URLs, file names, 5-day windows, year ranges |
-| `default_directory()` | pure | `$DATA_ROOT/firms-client` (`FIRMS_DATA_DIR` overrides it), else `~/.cache/firms-client` |
+| `default_directory()` | pure | `$FIRMS_CLIENT_DATA_DIR`, `$FIRMS_DATA_DIR`, `$DATA_ROOT/firms-client`, else `~/.cache/firms-client` |
+| `local_date(acq_date, acq_time, tz)`, `acquired_at(acq_date, acq_time)`, `LOCAL_TZ` | pure | the local day of a detection (Europe/Rome), its UTC instant; `Hotspot.acq_date_local` |
+| `redact(text, *keys)`, `firms_client.redaction` | pure | the MAP_KEY out of a text, an exception, a log record |
 | `init(directory=None, *, country, years, bbox, products, client, retry)` → `InitReport` | async | archives and whole WorldCover tiles, once, resumable; `download_worldcover_tile`, `worldcover_tiles` |
 | `download_worldcover(bbox, directory=None, *, year, client, retry)` → `InitReport` | async | the whole WorldCover tiles of a box alone, resumable, no `rasterio` |
 | `MODIS`, `VIIRS_SNPP`, `ARCHIVE_PRODUCTS`, `NRT_SOURCES`, `SP_SOURCES`, `MAX_AREA_DAYS` | constants | products and sources |
 | `VEGETATION_FIRE`, `ACTIVE_VOLCANO`, `STATIC_LAND_SOURCE`, `OFFSHORE` | constants | the `type` values |
-| `Hotspot`, `FireEvent`, `ArchiveProduct`, `BBox`, `ConfidenceLevel` | types | |
+| `Hotspot`, `FireEvent`, `ArchiveProduct`, `BBox` (`limen_common.BBox`), `BoxLike`, `ConfidenceLevel` | types | |
 | `ATTRIBUTION`, `TYPE_NAMES` | constants | the NASA acknowledgement, names for `type` |
 | `read_csv(text, *, mask, vegetation_only, min_confidence, …)` → `CsvReading` | pure | parse, label with the mask, select; with the count of the rows dropped |
 | `area_error(status_code, text)` | pure | why an area API answer is not data, or `None`: for your own HTTP layer |
-| `ArchiveProduct.sp_source`, `archive_product_of(filename)`, `last_archive_year()`, `archive_years_complete(wanted, found)` | pure | the `*_SP` source of an archive, the product of a file name, which years to ask and whether they all came |
+| `ArchiveProduct.sp_source`, `archive_product_of(filename)`, `last_archive_year(today)`, `archive_years_complete(wanted, found)` | pure | the `*_SP` source of an archive, the product of a file name, which years to ask and whether they all came |
 | `static_mask_from_archives({year: text}, *, country)`, `static_mask_filename(country, first, last)` | pure | the mask from archives you fetched yourself, and its file name |
 | `WorldCover.local(directory=None)`, `worldcover_path(url, directory=None)`, `WORLDCOVER_DIR` | pure | the local tiles and never the bucket (`None` when there is none); where a tile lives |
 | `LaeaGrid.anchored(cell, south_west, *, size_m)`, `grid.misplaced(centres)` | pure | a grid kept in a table, rebuilt from one cell and checked on a sample |
