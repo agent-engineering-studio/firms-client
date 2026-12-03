@@ -19,7 +19,8 @@ una **pagina per il sito del Comune** che si installa con Docker.
   VIIRS non sono incendi di vegetazione.
 - Una **maschera delle fonti fisse** (acciaierie, torce) per i dati degli
   ultimi giorni, che il tipo non lo portano. Sull'Italia del 2025 prende il
-  99,3 % delle rilevazioni statiche e scarta per errore il 3,0 % degli incendi.
+  99,3 % delle rilevazioni statiche e scarta il 3,2 % degli incendi (in parte
+  la colata di lava dell'Etna, che FIRMS chiama vegetazione).
 - **Eventi**, riassunti, l'**anomalia della stagione** rispetto agli anni
   passati, e se a bruciare sono **campi o bosco**.
 - **Risposte come dati**, con le regole per leggerle, perché un assistente AI

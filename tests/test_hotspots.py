@@ -137,3 +137,26 @@ def test_within_keeps_the_bbox_edges_included() -> None:
     assert within([first], (first.longitude, first.latitude, first.longitude, first.latitude)) == [
         first
     ]
+
+
+def test_the_local_date_sits_next_to_the_utc_date() -> None:
+    from datetime import UTC, datetime
+
+    from firms_client import LOCAL_TZ, acquired_at, local_date
+
+    assert LOCAL_TZ == "Europe/Rome"
+    # 23:30 UTC on 31 July is 01:30 CEST on 1 August; 21:59 UTC is still 31 July.
+    night = Hotspot(41.0, 16.0, date(2025, 7, 31), 2330, "n", 5.0, 330.0, "N", "N", "VIIRS", 0)
+    assert night.acq_date == date(2025, 7, 31)
+    assert night.acq_date_local == date(2025, 8, 1)
+    assert night.acquired_at == datetime(2025, 7, 31, 23, 30, tzinfo=UTC)
+    assert local_date(date(2025, 7, 31), 2159) == date(2025, 7, 31)
+    assert local_date(date(2025, 7, 31), 2200) == date(2025, 8, 1)
+    # Winter, CET (UTC+1): the day changes at 23:00 UTC.
+    assert local_date(date(2025, 1, 31), 2259) == date(2025, 1, 31)
+    assert local_date(date(2025, 1, 31), 2300) == date(2025, 2, 1)
+    assert local_date(date(2025, 7, 31), 2330, tz="UTC") == date(2025, 7, 31)
+    assert acquired_at(date(2025, 7, 1), 126) == datetime(2025, 7, 1, 1, 26, tzinfo=UTC)
+    for bad in (-1, 2400, 1260):
+        with pytest.raises(ValueError, match="HHMM"):
+            acquired_at(date(2025, 7, 1), bad)

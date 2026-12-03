@@ -53,7 +53,7 @@ def run(call: Any) -> Any:
 
 
 def test_last_year_is_archived_and_this_year_is_not() -> None:
-    latest = run(lambda c: latest_archive(c, VIIRS_SNPP, "Italy"))
+    latest = run(lambda c: latest_archive(c, VIIRS_SNPP, "Italy", today=date.today()))
     assert latest == date.today().year - 1
 
 

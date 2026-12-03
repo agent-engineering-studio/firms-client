@@ -20,10 +20,17 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Any
 
+from limen_common.http import RetryPolicy
+
 from firms_client.client import fetch_archive
 from firms_client.hotspots import select, within
-from firms_client.retry import RetryPolicy
-from firms_client.sources import VIIRS_SNPP, ArchiveProduct, BBox, archive_years
+from firms_client.sources import (
+    VIIRS_SNPP,
+    ArchiveProduct,
+    BoxLike,
+    archive_years,
+    resolve_last_year,
+)
 
 if TYPE_CHECKING:
     import httpx
@@ -107,20 +114,26 @@ async def season_anomaly(
     year: int,
     *,
     month: int | None = None,
-    bbox: BBox | None = None,
+    bbox: BoxLike | None = None,
     product: ArchiveProduct = VIIRS_SNPP,
     first_year: int | None = None,
     last_year: int | None = None,
     retry: RetryPolicy | None = None,
+    today: date | None = None,
 ) -> Anomaly:
     """Fires in ``year`` (or in its ``month``) against the other archive years.
 
     The series runs from ``first_year`` (default: the product's first) to
-    ``last_year`` (default: last year); years not published are skipped.
+    ``last_year`` (default: the year before ``today``, or ``year`` if later);
+    years not published are skipped. Pass ``last_year`` or ``today``:
+    :class:`ValueError` without either, since the library does not read the
+    clock.
     """
     if month is not None and not 1 <= month <= 12:
         raise ValueError("month is 1 to 12")
-    last = last_year if last_year is not None else max(year, date.today().year - 1)
+    last = resolve_last_year(last_year, today, "season_anomaly")
+    if last_year is None:
+        last = max(year, last)
     first = first_year if first_year is not None else product.first_year
     series: dict[int, float] = {}
     for y in archive_years(product, until=last):

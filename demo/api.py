@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
@@ -56,7 +57,6 @@ from firms_client import (
     VIIRS_SNPP,
     FirmsError,
     Hotspot,
-    RetryPolicy,
     StaticMask,
     WorldCover,
     anomaly,
@@ -216,7 +216,11 @@ class Api:
                     store.years[year] = within(rows, s.box)
             if store.years:
                 store.mask = await fetch_static_mask(
-                    self.client, s.country, directory=s.directory, retry=self.retry
+                    self.client,
+                    s.country,
+                    directory=s.directory,
+                    retry=self.retry,
+                    today=date.today(),
                 )
             store.state = "ready"
             log.info("archives ready: %d years in the area", len(store.years))

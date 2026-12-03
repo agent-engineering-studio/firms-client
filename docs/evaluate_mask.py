@@ -7,6 +7,10 @@ year before TEST_YEAR. The TEST_YEAR archive is then stripped of its
 ``type`` column, as near-real-time rows are, labelled by the mask, and
 compared with what FIRMS really said. Archives are fetched once into
 DATA_DIR (default: the firms-client data directory).
+
+Rows near an active volcano are labelled by a rule that is not learnt
+(``firms_client.volcanoes``): FIRMS types part of a lava flow ``0``, so
+there the truth itself is in doubt. They are counted, and shown apart.
 """
 
 import asyncio
@@ -16,10 +20,10 @@ from dataclasses import replace
 from pathlib import Path
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import (
     VIIRS_SNPP,
-    RetryPolicy,
     build_static_mask,
     cluster,
     fetch_archive,
@@ -69,6 +73,17 @@ print(f"  static caught (recall):      {caught:,} / {static_true:,} = {pct(caugh
 print(f"  right static type:           {same:,} / {caught:,} = {pct(same, caught)}")
 print(f"  precision:                   {caught:,} / {flagged:,} = {pct(caught, flagged)}")
 print(f"  type 0 masked:               {masked_veg:,} / {veg_true:,} = {pct(masked_veg, veg_true)}")
+
+# The volcanic rule is not learnt: rows within MaskRules.volcano_km of an active volcano.
+rule = [(v := mask.verdict(h)) is not None and v.reason == "volcanic" for h in stripped]
+by_rule = Counter(t for t, r in zip(truth, rule, strict=True) if r)
+learnt_caught = caught - sum(n for t, n in by_rule.items() if t in (1, 2, 3))
+learnt_flagged = flagged - sum(by_rule.values())
+print(f"  by the volcanic rule:        {sum(by_rule.values()):,} rows, FIRMS types {dict(by_rule)}")
+print(
+    f"  precision, learnt cells:     {learnt_caught:,} / {learnt_flagged:,} = "
+    f"{pct(learnt_caught, learnt_flagged)}"
+)
 
 real = select(test)
 without = select(stripped)

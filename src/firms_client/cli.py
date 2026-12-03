@@ -8,6 +8,7 @@
     firms init Italy --bbox 6,35,19,48                    # once: archives + WorldCover tiles
     firms sync Italy --worldcover 16.4,40.5,16.8,40.8     # once, before a server starts
     firms cells Italy 2024 --mask > cells.csv             # fire-days per 1 km cell
+    firms training-set Italy 2024 --size-km 10 --mask --out train.csv   # cell x day table
     firms trust 40.51 17.20 --country Italy               # a detection here: a fire?
     firms status Italy                                    # what FIRMS has, lacks, and the key
 
@@ -30,10 +31,11 @@ import os
 import sys
 from collections import Counter
 from collections.abc import Sequence
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import __version__
 from firms_client.anomaly import season_anomaly
@@ -49,9 +51,10 @@ from firms_client.errors import FirmsError
 from firms_client.export import to_csv, to_geojson
 from firms_client.hotspots import Hotspot, select, within
 from firms_client.init import init
+from firms_client.landcover import LandCover
 from firms_client.mask import fetch_static_mask
+from firms_client.redaction import redact
 from firms_client.reliability import Reliability, seen, trust
-from firms_client.retry import RetryPolicy
 from firms_client.service import (
     data_availability,
     latest_archive,
@@ -67,6 +70,7 @@ from firms_client.sources import (
 )
 from firms_client.summary import summarize
 from firms_client.sync import sync
+from firms_client.training import build_training_set, footprint, grid_cells, write_training_csv
 
 #: The environment variable ``firms area`` reads the MAP_KEY from.
 
@@ -84,7 +88,10 @@ def _bbox(text: str) -> BBox:
         west, south, east, north = (float(part) for part in text.split(","))
     except ValueError:
         raise argparse.ArgumentTypeError("expected west,south,east,north") from None
-    return west, south, east, north
+    try:
+        return BBox.of(west, south, east, north)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
 
 
 def _years(text: str) -> range:
@@ -208,6 +215,28 @@ def _parser() -> argparse.ArgumentParser:
     cells.add_argument("--dir", type=Path, help=_DIR_HELP)
     cells.add_argument("--format", choices=("csv", "json"), default="csv", dest="fmt")
 
+    training = commands.add_parser(
+        "training-set",
+        help="a daily table per cell (ETRS89-LAEA): fire, no fire or not observed",
+    )
+    training.add_argument("country")
+    training.add_argument("first_year", type=int)
+    training.add_argument("last_year", type=int, nargs="?", help="default: first_year")
+    training.add_argument(
+        "--bbox",
+        type=_bbox,
+        metavar="W,S,E,N",
+        help="the cells with their centre in it (default: the cells the archives touched)",
+    )
+    training.add_argument("--product", choices=sorted(_PRODUCTS), default="viirs-snpp")
+    training.add_argument("--size-km", type=float, default=10.0, help="cell side, km")
+    training.add_argument("--mask", action="store_true", help="drop the country's static sources")
+    training.add_argument(
+        "--land", action="store_true", help="the kind of each fire (WorldCover, landcover extra)"
+    )
+    training.add_argument("--dir", type=Path, help=_DIR_HELP)
+    training.add_argument("--out", type=Path, help="CSV file (default: stdout)")
+
     status = commands.add_parser(
         "status", help="what FIRMS has and lacks: latest archives, days with no data, the key"
     )
@@ -245,6 +274,7 @@ async def _anomaly(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
         product=_PRODUCTS[args.product],
         first_year=args.first_year,
         retry=RetryPolicy(),
+        today=date.today(),
     )
     if args.fmt == "json":
         return json.dumps(found.as_dict(), indent=2) + "\n"
@@ -265,6 +295,7 @@ async def _sync(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
         worldcover=args.worldcover,
         directory=args.dir,
         retry=RetryPolicy(),
+        now=datetime.now(UTC),
     )
     lines = [f"data directory: {report.directory}"]
     for slug, years in report.archives.items():
@@ -274,14 +305,18 @@ async def _sync(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     if report.mask:
         lines.append(f"static mask: {report.mask_cells} static cells, {report.mask}")
     if report.worldcover:
-        lines.append(f"WorldCover: {len(report.worldcover)} files over {report.worldcover_bbox}")
+        lines.append(
+            f"WorldCover: {len(report.worldcover)} files over {tuple(report.worldcover_bbox or ())}"
+        )
     return "\n".join(lines) + "\n"
 
 
 async def _trust(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     mask = None
     if args.country:
-        mask = await fetch_static_mask(client, args.country, retry=RetryPolicy())
+        mask = await fetch_static_mask(
+            client, args.country, retry=RetryPolicy(), today=date.today()
+        )
 
     def place() -> Reliability:
         if args.no_land:
@@ -373,7 +408,7 @@ async def _cells(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     mask = None
     if args.mask:
         mask = await fetch_static_mask(
-            client, args.country, directory=args.dir, retry=RetryPolicy()
+            client, args.country, directory=args.dir, retry=RetryPolicy(), today=date.today()
         )
     grid = LaeaGrid(size_m=args.size_m)
 
@@ -405,10 +440,58 @@ async def _cells(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     return buffer.getvalue()
 
 
+async def _training_set(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
+    product = _PRODUCTS[args.product]
+    retry = RetryPolicy()
+    last = args.last_year or args.first_year
+    rows: list[Hotspot] = []
+    for year in range(args.first_year, last + 1):
+        found = await fetch_archive(
+            client, product, year, args.country, directory=args.dir, retry=retry
+        )
+        if found is None:
+            raise UsageError(f"no {product.slug} archive for {args.country} in {year}")
+        rows.extend(found)
+    grid = LaeaGrid(size_m=args.size_km * 1000)
+    cells = grid_cells(grid, args.bbox) if args.bbox is not None else footprint(rows, grid)
+    missing = await missing_days(client, retry=retry)
+    mask = None
+    if args.mask:
+        mask = await fetch_static_mask(
+            client, args.country, directory=args.dir, retry=retry, today=date.today()
+        )
+    fires = select(rows, vegetation_only=False)
+    start, end = date(args.first_year, 1, 1), date(last, 12, 31)
+
+    def write() -> str:
+        def table(land: LandCover | None) -> str:
+            found = build_training_set(
+                fires, grid=grid, start=start, end=end, cells=cells,
+                mask=mask, missing=missing, land=land, product=product,
+            )  # fmt: skip
+            if args.out is None:
+                balance = write_training_csv(found, sys.stdout)
+                sys.stdout.flush()
+            else:
+                with args.out.open("w", encoding="utf-8", newline="") as out:
+                    balance = write_training_csv(found, out)
+            return f"{len(cells):,} cells, {start} to {end}: {balance.describe()}"
+
+        if not args.land:
+            return table(None)
+        from firms_client.landcover import WorldCover
+
+        with WorldCover.synced(args.dir) as land:
+            return table(land)
+
+    print(f"firms: {await asyncio.to_thread(write)}", file=sys.stderr)
+    return ""
+
+
 async def _status(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     retry = RetryPolicy()
     latest = {
-        p.slug: await latest_archive(client, p, args.country, retry=retry)
+        p.slug: await latest_archive(client, p, args.country, retry=retry, today=date.today())
         for p in _PRODUCTS.values()
     }
     missing = await missing_days(client, retry=retry)
@@ -472,7 +555,7 @@ async def _rows(args: argparse.Namespace, client: httpx.AsyncClient) -> list[Hot
         )
     if args.mask:
         print(f"firms: static-source mask of {args.mask}…", file=sys.stderr)
-        mask = await fetch_static_mask(client, args.mask, retry=retry)
+        mask = await fetch_static_mask(client, args.mask, retry=retry, today=date.today())
         rows = mask.label(rows)
     return rows
 
@@ -497,6 +580,8 @@ def main(
                 return await _cells(args, client)
             if args.command == "status":
                 return await _status(args, client)
+            if args.command == "training-set":
+                return await _training_set(args, client)
             return _render(args, await _rows(args, client))
 
     try:
@@ -505,7 +590,7 @@ def main(
         sys.stdout.write(str(failed))
         return 1
     except (UsageError, FirmsError, ValueError, httpx.HTTPError) as error:
-        print(f"firms: {error}", file=sys.stderr)
+        print(f"firms: {redact(str(error), getattr(args, 'key', None))}", file=sys.stderr)
         return 1
     try:
         sys.stdout.write(text)

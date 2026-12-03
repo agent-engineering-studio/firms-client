@@ -20,7 +20,7 @@ queries the **near-real-time area API**, and does the parsing that tells a
 
 ```python
 rows = await fetch_archive(client, VIIRS_SNPP, 2025, "Italy")  # 23,349 detections, no key
-fires = select(rows)  # 14,880 vegetation fires
+fires = select(rows)  # 14,805 vegetation fires
 ```
 
 One dependency: `httpx`. Website: **[agentengineering.it/firms-client](https://agentengineering.it/firms-client/)**, with the [roadmap](https://agentengineering.it/firms-client/roadmap.html).
@@ -169,7 +169,9 @@ splits it into 5-day requests (31 days: 7 requests, 62 transactions):
 ```python
 from datetime import date
 
-from firms_client import RetryPolicy, fetch_area_range
+from limen_common.http import RetryPolicy
+
+from firms_client import fetch_area_range
 
 july = await fetch_area_range(
     client,
@@ -181,6 +183,19 @@ july = await fetch_area_range(
     retry=RetryPolicy(),  # 429, 5xx and dropped connections, with backoff
 )
 ```
+
+The retry policy is the one every Limen library shares,
+[`limen_common.http.RetryPolicy`](https://github.com/agent-engineering-studio/limen-common):
+429, 500, 502, 503 and 504 and transport errors are tried again, 3 times by
+default, the wait doubling from 1 s up to 30 s, a `Retry-After` honoured.
+`firms_client.RetryPolicy` is the same class under its 0.12 name; it still
+takes `attempts=` and `transport_errors=`, warns, and goes in 0.14.
+
+The MAP_KEY sits in the URL of the area API. It never leaves in a message:
+the errors of `fetch_area`, `map_key_status` and `data_availability` carry
+`***` in its place (their text and their request's URL), the `httpx` logger
+gets a filter that does the same to its request lines, and `redact(text)`
+does it to any text of yours (`firms_client.redaction` for the rest).
 
 The area API is never cached. Its near-real-time (`*_NRT`) rows carry **no
 `type`**, so `select()` cannot drop industrial sources from them: see
@@ -231,7 +246,7 @@ from firms_client import ANSWER_RULES, answer_client, failure_message, fire_hist
 
 async with answer_client() as client:  # httpx.AsyncClient, 120 s timeout
     try:
-        await fire_history(client, "Italy", bbox=[12.4, 37.5, 15.7, 38.4])
+        await fire_history(client, "Italy", bbox=[12.4, 37.5, 15.7, 38.4], today=date.today())
     except Exception as error:
         message = failure_message(error)  # FirmsError, ValueError: for the asker
         if message is None:
@@ -240,14 +255,14 @@ async with answer_client() as client:  # httpx.AsyncClient, 120 s timeout
 
 | Function | Answers |
 |---|---|
-| `fire_history(client, country, *, product, first_year, last_year, bbox)` | detections and fires per year, from the open archives |
+| `fire_history(client, country, *, product, first_year, last_year, bbox, today)` | detections and fires per year, from the open archives |
 | `archive_digest(client, country, year, *, product, bbox, top_events)` | one year: by type and month, largest events, hottest cells |
 | `area_digest(client, bbox, *, map_key, source, days \| start+end, top_events, mask_country, land_cover)` | the area API, last days or any range; with `mask_country`, without static sources |
 | `season_digest(client, country, year, *, month, product, bbox, first_year)` | was this year or month unusual? rank, percentile, robust z (a tool server's `season_anomaly`) |
 | `export_geojson(client, country, year, filename, *, product, bbox, fires_only, directory)` | a GeoJSON file in `export_directory()`: `FIRMS_EXPORT_DIR`, default `exports/` in the data directory |
 | `fires_in_area(client, country, year, bbox, *, start, end, product, land_cover, top_events)` | facts: detections, fires, fire-days, the largest events and what burnt under them |
 | `event_facts(client, country, year, bbox, *, start, end, product, land_cover, places)` | facts for a bulletin about the largest event, with your places |
-| `trust_at(client, latitude, longitude, *, mask_country, land_cover)` | facts: how far a detection here reads as a vegetation fire, and the land around |
+| `trust_at(client, latitude, longitude, *, mask_country, land_cover, today)` | facts: how far a detection here reads as a vegetation fire, and the land around |
 | `detection_odds(area_ha, *, period)` | facts: how often FIRMS saw an Italian fire of that size |
 | `check_answer(text, answer_facts, *, lang, question)` | the numbers of a text the facts do not give |
 
@@ -323,14 +338,16 @@ Everything the library downloads goes to **one data directory**, and is
 read from there: the yearly archives, the static mask, the WorldCover copy,
 `sync.json`. Pass `directory=` to a function to choose another; otherwise:
 
-1. `$DATA_ROOT/firms-client`: `DATA_ROOT` is the data root the
+1. `$FIRMS_CLIENT_DATA_DIR`: this library's folder alone, under the name
+   every Limen library reads for its own (`limen_common.data_dir`);
+   `FIRMS_DATA_DIR`, the name before 0.13, still works, after it;
+2. `$DATA_ROOT/firms-client`: `DATA_ROOT` is the data root the
    agent-engineering-studio libraries share, each in its own folder
    (`/data/firms-client`, `/data/egms-client`, …);
-2. else `~/.cache/firms-client` (or `$XDG_CACHE_HOME/firms-client`).
+3. else `~/.cache/firms-client` (or `$XDG_CACHE_HOME/firms-client`).
 
-`DATA_ROOT` is read from the environment, else from a `.env` file in the
-current directory. `FIRMS_DATA_DIR`, if set, still overrides it, for
-compatibility. The MAP_KEY works the same way (`FIRMS_MAP_KEY`, environment
+Each is read from the environment, else from a `.env` file in the current
+directory. The MAP_KEY works the same way (`FIRMS_MAP_KEY`, environment
 or `.env`). `.env.example` lists every setting:
 
 ```bash
@@ -419,7 +436,9 @@ directory, and writes `sync.json` (what is there, and when). Running it
 again costs nothing: archives on disk are kept, the mask is read back, a
 WorldCover copy that already covers the box is left alone (on Italy: 8 s
 the first time with the archives cached, 0.5 s the second). In Python:
-`await sync(client, "Italy", worldcover=bbox)`. `WorldCover.synced()` reads
+`await sync(client, "Italy", worldcover=bbox, now=datetime.now(UTC))` (the library
+never reads the clock: `now` sets the last archive year and the `synced`
+of `sync.json`). `WorldCover.synced()` reads
 the local copy, and falls back to the bucket where there is none.
 
 The current year is not in the archives, and the area API is never
@@ -457,7 +476,7 @@ whole archive is the ILVA steelworks in Taranto, with **3,308 fire-days**.
 | Italy, 2025 | Detections | Vegetation (0) | Volcano (1) | Industry (2) | Offshore (3) | `select()` keeps |
 |---|---:|---:|---:|---:|---:|---:|
 | MODIS | 5,076 | 3,414 | 21 | 1,635 | 6 | 3,315 |
-| VIIRS S-NPP | 23,349 | 17,533 | 633 | 4,277 | 906 | 14,880 |
+| VIIRS S-NPP | 23,349 | 17,533 | 633 | 4,277 | 906 | 14,805 |
 
 The difference is starkest in winter, when there are few real fires and
 the factories keep burning:
@@ -515,7 +534,7 @@ dataclass:
 | Field | Type | Example | Notes |
 |---|---|---|---|
 | `latitude`, `longitude` | `float` | `40.52`, `17.21` | degrees, WGS84 |
-| `acq_date` | `date` | `2025-07-24` | UTC |
+| `acq_date` | `date` | `2025-07-24` | UTC; `acq_date_local` is the day in Rome |
 | `acq_time` | `int` | `126` | UTC `HHMM`: `126` is 01:26 |
 | `confidence` | `str \| None` | `"n"`, `"high"`, `"87"` | as written; see `confidence_level` |
 | `frp_mw` | `float \| None` | `12.4` | fire radiative power, MW |
@@ -535,7 +554,9 @@ Rows without coordinates, date or a valid time are skipped.
 flowchart TD
     H["Hotspot"] --> T{"vegetation_only and<br/>type is 1, 2 or 3?"}
     T -->|yes| D1["❌ dropped<br/>volcano · industry · offshore"]
-    T -->|"no (type 0, or no type)"| C{"confidence"}
+    T -->|"no (type 0, or no type)"| V{"vegetation_only and within<br/>volcano_km of an active volcano?"}
+    V -->|yes| D4["❌ dropped<br/>volcanic"]
+    V -->|no| C{"confidence"}
     C -->|missing| F
     C -->|"VIIRS level"| L{"≥ min_confidence?<br/>(nominal)"}
     C -->|"MODIS %"| P{"≥ min_confidence_pct?<br/>else mapped: &lt;30 low,<br/>30-79 nominal, 80+ high"}
@@ -549,9 +570,18 @@ flowchart TD
 ```
 
 `select(rows, vegetation_only=True, min_confidence="nominal",
-min_confidence_pct=None, min_frp_mw=0.0)`:
+min_confidence_pct=None, min_frp_mw=0.0, volcano_km=8.0)`:
 
 - a row **without `type`** is kept, since it cannot be judged;
+- a row within **8 km of the summit of an active volcano** is dropped,
+  whatever its `type`: FIRMS types part of a lava flow `0` (Etna, February
+  2025: 41 of 94 detections). The volcanoes are those with an eruption
+  since 2012 in the Smithsonian Global Volcanism Program's *Volcanoes of the
+  World* (174; in Italy Etna and Stromboli, not Vesuvius), and
+  `near_volcano(lat, lon)` says which. Within 8 km of Etna's summit 33 % of
+  the `type` 0 detections of 2012-2025 fall in June-September, against 80 %
+  for Italy: they burn all year, as lava does. Beyond 10 km it is 75-92 %,
+  and those fires are kept. `volcano_km=None` keeps everything;
 - a **missing confidence** is kept: losing a real fire is worse than keeping
   a doubtful pixel;
 - `confidence_level("87")` → `"high"`, `confidence_level("n")` → `"nominal"`:
@@ -565,7 +595,7 @@ min_confidence_pct=None, min_frp_mw=0.0)`:
 | an error page with HTTP 200 instead of a CSV | `FirmsError` |
 | bad MAP_KEY or source (HTTP 400, plain text `Invalid MAP_KEY.`) | `FirmsError` |
 | area API, nothing detected (empty body) | `[]` |
-| 5xx, timeouts, network errors | `httpx` exceptions, untouched, unless you pass `retry=RetryPolicy()` |
+| 5xx, timeouts, network errors | `httpx` exceptions (the MAP_KEY replaced by `***`), unless you pass `retry=RetryPolicy()` |
 
 ---
 
@@ -600,7 +630,7 @@ from firms_client import LaeaGrid, cell_stats, select
 rows = []
 for year in range(2016, 2026):
     rows += await fetch_archive(client, VIIRS_SNPP, year, "Italy") or []
-mask = await fetch_static_mask(client, "Italy")
+mask = await fetch_static_mask(client, "Italy", today=date.today())
 grid = LaeaGrid()
 
 with WorldCover.synced() as land:  # firms sync Italy --worldcover … first
@@ -621,6 +651,99 @@ label them with the mask first. Without `select()` and without the `type`
 filter, the top of the list would be your country's steelworks.
 
 From a shell: `firms cells Italy 2024 2025 --mask --land > cells.csv`.
+
+### A training set for a fire-risk model
+
+`build_training_set` gives one row per grid cell per day: `cell_id`, `lat`,
+`lon`, `date`, `fire` (1 or 0), `detections`, `frp_mw_sum`, `observed`, and
+the `classify_burning` kind of the fire when a land cover is given. It
+builds the table and trains nothing.
+
+```python
+from datetime import date
+from firms_client import (
+    LaeaGrid,
+    build_training_set,
+    footprint,
+    missing_days,
+    select,
+    write_training_csv,
+)
+
+rows = []
+for year in range(2012, 2026):
+    rows += await fetch_archive(client, VIIRS_SNPP, year, "Italy") or []
+grid = LaeaGrid(size_m=10_000)  # 10 km cells of the EEA grid: 10kmE455N138
+table = build_training_set(
+    select(rows, vegetation_only=False),
+    grid=grid,
+    start=date(2012, 1, 1),
+    end=date(2025, 12, 31),
+    cells=footprint(rows, grid),  # or bbox=(w, s, e, n)
+    mask=await fetch_static_mask(client, "Italy"),  # steelworks and flares out
+    missing=await missing_days(client),  # the days FIRMS has no data
+)
+with open("train.csv", "w", newline="") as out:
+    balance = write_training_csv(table, out)  # streamed: no pandas needed
+print(balance.describe())
+```
+
+**The presence-only trap.** FIRMS lists the fires it saw, never the places
+it looked at. A day with no data is not a day with no fire, so a cell-day is
+`observed` only when the day is in the product's record (VIIRS S-NPP from 20
+January 2012), FIRMS's missing-data table does not list it, and the
+satellite passes over that latitude every day (VIIRS everywhere, MODIS from
+32.2°). Otherwise `observed` is `False` and `fire`, `detections` and
+`frp_mw_sum` are empty, never 0. **Clouds are not known**: FIRMS publishes no
+cloud mask, so an observed day under cloud reads as `fire = 0`; and small
+fires are often missed (`seen()`). Treat `0` as "no fire FIRMS could
+detect".
+
+Italy, 2012-2025, 10 km cells (`docs/training_set_italy.py`, 3.5 minutes on
+a laptop): 2,932 cells (the archive's footprint) × 5,114 days = 14,994,248
+rows, 151 MB gzipped. Fire 106,420 (0.71 %), no fire 14,729,500 (98.2 %),
+not observed 158,328 (1.06 %: 19 days before the first VIIRS day and 35
+days with no S-NPP data). No detection of the archive falls on a day the
+missing-data table lists.
+
+From a shell: `firms training-set Italy 2012 2025 --size-km 10 --mask --out train.csv`.
+
+**Joining weather and vegetation is yours.** The table has the cell centre
+and the day, which is all a join needs. A recipe with pandas and xarray
+(not dependencies of this library):
+
+```python
+import pandas as pd
+import xarray as xr
+
+train = pd.read_csv("train.csv", parse_dates=["date"])
+train = train[train.observed]  # or keep them, and model the missing days
+
+# ERA5 daily (Copernicus CDS: 2 m temperature, precipitation, wind, ...),
+# nearest grid point to each cell centre, same day.
+era5 = xr.open_dataset("era5_daily_italy.nc")
+at = era5.sel(
+    latitude=xr.DataArray(train.lat.to_numpy(), dims="row"),
+    longitude=xr.DataArray(train.lon.to_numpy(), dims="row"),
+    time=xr.DataArray(train.date.to_numpy(), dims="row"),
+    method="nearest",
+)
+train = train.assign(**{name: at[name].to_numpy() for name in ("t2m", "tp")})
+
+# NDVI (MODIS MOD13A2, 16-day composites): your mean per cell_id, then the
+# last composite *before* the day; one after it sees the burn scar.
+ndvi = pd.read_csv("ndvi_cells.csv", parse_dates=["date"])  # cell_id, date, ndvi
+train = pd.merge_asof(
+    train.sort_values("date"),
+    ndvi.sort_values("date"),
+    on="date",
+    by="cell_id",
+    direction="backward",
+)
+```
+
+Split by year, not at random: neighbouring days of one fire are not
+independent samples.
 
 ### A monthly chart
 
@@ -668,7 +791,7 @@ for e in events[:3]:
     print(e.start, e.days, "days", e.size, "hotspots", f"{e.total_frp_mw:.0f} MW", e.bbox)
 ```
 
-On Italy in 2025 the 14,880 VIIRS fires make 8,250 events.
+On Italy in 2025 the 14,805 VIIRS fires make 8,228 events.
 
 ### A digest for people and LLMs
 
@@ -699,7 +822,7 @@ they fall in:
 ```python
 from firms_client import fetch_static_mask
 
-mask = await fetch_static_mask(client, "Italy")  # built once from 2012-last year, then cached
+mask = await fetch_static_mask(client, "Italy", today=date.today())  # 2012-last year, cached
 live = await fetch_area(client, MAP_KEY, "VIIRS_NOAA21_NRT", ITALY, days=1)
 fires = select(mask.label(live))  # industry, volcanoes and platforms drop out
 ```
@@ -716,15 +839,74 @@ How well does it work? The mask was learned on Italy 2012-2024, then the
 
 | Italy 2025, `type` hidden | |
 |---|---:|
-| static detections (FIRMS type 1-3) caught | **99.3%** (5,773 / 5,816) |
+| static detections (FIRMS type 1-3) caught | **99.3%** (5,775 / 5,816) |
 | of those, with the right type | 97.1% |
-| precision | 91.6% |
-| FIRMS type 0 masked | 3.0% (530 / 17,533) |
-| `select()` without the mask | 20,605 fires, 5,725 of them static |
-| `select()` with the mask | 14,430 fires, **42** of them static |
+| precision | 91.2% (91.6% on the learnt cells) |
+| FIRMS type 0 masked | 3.2% (556 / 17,533) |
+| `select()` without the mask | 19,440 fires, 4,635 of them static |
+| `select()` with the mask | 14,402 fires, **40** of them static |
 
 Part of the "type 0 masked" are not mistakes: the Etna lava flow of
-February 2025, and type-0 detections inside the Taranto steelworks.
+February 2025, and type-0 detections inside the Taranto steelworks. 29
+rows are labelled by the volcanic rule, which is not learnt (`volcanic`:
+within 8 km of an active volcano, when the cell itself is not static): 26
+of them FIRMS types 0, all on Etna (13 in February, 4 in April, 9 in
+August). On the cells the mask learnt, precision is 91.6%, as before the
+rule.
+
+### A new flare, or a country with no history
+
+The mask knows only places the archives saw. For a new source, or a country
+whose archives you have not downloaded, `static_model()` gives each
+detection a **probability** of being a static source, from what the
+satellite measured (FRP, the I4 brightness and the I4 - I5 difference,
+day/night, pixel size) and from what is known around it (the fire-days of
+its 0.01° cell and of the cells around it so far, the distance to the
+nearest static cell of a mask, if you have one). No position: it does not
+know where the Italian steelworks are.
+
+```python
+from firms_client import static_model
+
+model = static_model()  # gradient-boosted trees, shipped as JSON, pure Python
+p = model.probabilities(live, history=past_rows, mask=mask)  # None for MODIS rows
+fires = select(model.label(live, history=past_rows, mask=mask))  # type 2 from p >= 0.5
+```
+
+`history` is the rows before the ones scored (archive years, the live rows
+of the days before; typed or not), and fire-days count only days before a
+row's own. `mask` is optional. `label(..., threshold=0.8)` is stricter,
+`spare_frp_mw` works as for the mask.
+
+How well does it work? Trained on Italy and Spain (2013-2022, FIRMS
+`type` 2-3 against `type` 0; volcanoes, `type` 1, left out), tested on
+**Greece and Portugal, 2024 and 2025**: countries and years it never saw.
+N is the years of archive before the test year given to both the mask
+(built from them) and the model. 34,590 labelled detections, 1,610 of them
+static ([`tools/train_static_model.py`](./tools/train_static_model.py),
+model card: [`static_model.md`](./src/firms_client/data/static_model.md)):
+
+| N years of history | method | static precision | static recall | vegetation precision | vegetation recall |
+|---|---|---:|---:|---:|---:|
+| 0 | mask | - | 0.0% | 95.3% | 100.0% |
+| 0 | **model** | **88.1%** | **86.6%** | 99.4% | 99.4% |
+| 1 | mask | 90.1% | 96.2% | 99.8% | 99.5% |
+| 1 | model | 91.3% | 95.0% | 99.8% | 99.6% |
+| 3 | mask | 90.3% | 94.2% | 99.7% | 99.5% |
+| 3 | model | 91.1% | 95.2% | 99.8% | 99.6% |
+| all (12-13) | mask | 84.5% | 97.3% | 99.9% | 99.1% |
+| all (12-13) | model | 84.6% | 97.8% | 99.9% | 99.1% |
+
+It beats the mask **only with less than one year of history** (N = 0):
+there the mask has nothing and the model finds 87% of the static
+detections, from the current year's fire-days and the pixel alone. With one
+year or more it matches the mask: static F1 0.931 against 0.930 at N = 1,
+0.907 against 0.904 with every year, never lower pooled over the two
+countries at N = 0, 1, 2, 3, 5, 8, all. Country by country it loses a
+little at times (Portugal 2024, N = 1: recall 95.6% against 97.6%). Of the
+static detections the mask misses with every year of history, it finds 11
+of 44, at the cost of 17 vegetation detections. Precision stays near 85-91%
+for both: part of FIRMS's own `type` 0 falls inside static cells.
 
 ### Is this season unusual?
 
@@ -734,7 +916,7 @@ archive year: rank, percentile and a robust z-score (median and MAD).
 ```python
 from firms_client import season_anomaly
 
-a = await season_anomaly(client, "Italy", 2017, month=7)
+a = await season_anomaly(client, "Italy", 2017, month=7, today=date.today())
 a.describe()  # '2017: 7,552, the highest of 14 years (robust z +3.8)'
 ```
 
@@ -772,23 +954,65 @@ with WorldCover() as land:
 The thresholds are in `BurningRules`. It is a heuristic that says what the
 map says under the pixels, not a validated classifier.
 
-On Italy 2025 ([`docs/landcover_italy.py`](./docs/landcover_italy.py), 129 s
-for 400 events read from the bucket):
+On Italy 2025 ([`docs/landcover_italy.py`](./docs/landcover_italy.py), 400
+events: 2 s on the downloaded tiles, 36-42 s from the bucket, see below):
 
 | VIIRS events, Italy 2025 | wildfire | mixed | crop burning | cropland fire | other |
 |---|---:|---:|---:|---:|---:|
-| the 100 largest | 76% | 14% | 9% | 1% | – |
-| 300 at random | 48% | 23% | 13% | – | 16% |
+| the 100 largest | 75% | 14% | 10% | 1% | – |
+| 300 at random | 48% | 25% | 15% | – | 12% |
 
 Crop burning comes from June to October, after the harvest; the clearest
-cases are on the Apulian plain, on 92-96% cropland. One limit shows up
-too: the Etna lava flow of February 2025 reads as `wildfire`, since the map
-sees the vegetation on the volcano's flanks. Use the land cover together
-with the static-source mask, which catches it.
+cases are on the Apulian plain, on 92-96% cropland. The Etna lava flow of
+February 2025, without the volcanic rule the largest "wildfire" of the
+year (the map sees vegetation on the volcano's flanks, 86%), is `volcanic`:
+`classify_burning` says so when at least half of an event's hotspots are
+within 8 km of an active volcano, and `select()` drops them before.
 
 Reading from the bucket costs about half a second per new 1024-pixel
 block: fine for alerts, slow for a country's whole year. For bulk work,
-copy the tiles you need and pass their directory: `WorldCover(source="…")`.
+download the whole tiles once and read them from disk:
+
+```python
+from firms_client import WorldCover, classify_burning_async, download_worldcover
+
+report = await download_worldcover((6, 35, 19, 48))  # Italy: 23 tiles, 1.3 GB, once
+report.downloaded, report.skipped, report.missing, report.failed  # missing: open sea, not an error
+with WorldCover.synced() as land:  # the tiles there, else the bucket; or WorldCover(source=…)
+    verdict = await classify_burning_async(event, land)  # in a thread: the loop is not blocked
+```
+
+The tiles go under `worldcover/` in the data directory, streamed to `.part`
+and renamed when whole; a tile already there is not asked again, so a
+second run costs one request per sea tile (two over Italy, 1 s). No
+`rasterio` is needed to download them. `classify_burning_async` runs
+`classify_burning` in a worker thread; calls may be gathered on one
+`WorldCover`, which reads one at a time (a GDAL dataset is not safe across
+threads), so they free the loop but do not run faster.
+
+Measured on 2026-12-03 (macOS, 16 cores, 16 GB; the 400 events
+of `docs/landcover_italy.py`, Italy 2025; each line a fresh process):
+
+| | from the bucket | from the downloaded tiles |
+|---|---:|---:|
+| download of the 23 Italian tiles (1.3 GB) | – | 232 s, once |
+| 400 events, `sample=10`, `radius_m=190` (the default) | 36-42 s (3 runs) | 1.6-2.9 s (5 runs) |
+| `GDAL_CACHEMAX=16` (MB) | 40 s | 1.4-2.3 s (4 runs) |
+| `GDAL_CACHEMAX=1024` | 38 s | 1.6-2.4 s (4 runs) |
+| `sample=1` (one hotspot an event) | 37 s | 1.8 s |
+| the event's centre only, `radius_m=95` | 38 s | 1.8 s |
+
+The verdicts from the bucket and from the tiles are the same, all 400. The
+GDAL block cache makes no measurable difference, from 16 MB to 1 GB (the
+default is 5% of RAM): each event reads a window of about 40 by 40 pixels,
+and the events are sorted by place, so the blocks reused are few and
+recent. A faster mode buys little and changes verdicts:
+`sample=1` changes 26 of 400 (13 of the 100 largest; mostly `wildfire` to
+`mixed` and `mixed` to `crop_burning`), the centre alone at 95 m changes 63,
+for a few seconds saved from the bucket and about one locally. So there is no fast mode: the
+download is what pays. On an earlier day the same 400 events took 129 s
+from the bucket: its time depends on the connection, the local time does
+not.
 
 ### Answers as data, for an AI
 
@@ -1070,12 +1294,17 @@ the parts it knows, and says why:
 ```python
 from firms_client import WorldCover, fetch_static_mask, trust
 
-mask = await fetch_static_mask(client, "Italy")
+mask = await fetch_static_mask(client, "Italy", today=date.today())
 with WorldCover.synced() as land:
     trust(40.515, 17.195, mask=mask, land=land)
 # score 0.0: static land source, 545 fire-days over 14 years in the archives;
 #            built-up or bare ground 87%: hot surfaces and industry look like fires
 ```
+
+`.common()` gives the same answer as a `limen_common.Reliability`, the
+scale every Limen library shares: the same score and reasons, not measured
+when the score is `None`, and a `level` on the shared cut-offs (fair from
+0.4, good from 0.7).
 
 * `static`: 0 in a cell the static mask learnt (industry, flares, volcanoes);
 * `land`: WorldCover around the place, by the rules of `classify_burning`:
@@ -1114,8 +1343,8 @@ from each source, never from FIRMS; a check that fails stays in the table.
 | taranto | with the archive's type: almost nothing kept | share kept ≤ 0.05 | 0.034 | ✅ |
 | taranto | type hidden, as in the area API: the mask drops it | share kept ≤ 0.05 | 0 | ✅ |
 | taranto | a detection on the steelworks is not a fire | score ≤ 0.49 | 0 | ✅ |
-| etna | with the archive's type: no vegetation fire | share kept ≤ 0.05 | 0.436 | ❌ |
-| etna | type hidden, with the mask: no vegetation fire | share kept ≤ 0.05 | 0.149 | ❌ |
+| etna | with the archive's type: no vegetation fire | share kept ≤ 0.05 | 0 | ✅ |
+| etna | type hidden, with the mask: no vegetation fire | share kept ≤ 0.05 | 0 | ✅ |
 | etna | a detection on the 2025 lava flow is not a fire | score ≤ 0.49 | 0 | ✅ |
 | tirreno | no fire found | fires ≤ 0 | 0 | ✅ |
 | tirreno | and says that it cannot prove there was none | presence_only ≥ 1 | 1 | ✅ |
@@ -1148,13 +1377,15 @@ from each source, never from FIRMS; a check that fails stays in the table.
 | san-giovanni-rotondo-2025 | natural land: a detection here can be read as a fire | score ≥ 0.5 | 1 | ✅ |
 | san-giovanni-rotondo-2025 | per cell: almost no cropland under the fire-days | cropland under the fire-days ≤ 0.1 | 0 | ✅ |
 
-**34 of 41** checks pass.
+**36 of 41** checks pass.
+
+The Etna lava flow ([#15](https://github.com/agent-engineering-studio/firms-client/issues/15))
+passes now: FIRMS types 44 % of its detections as vegetation fires, and
+the static mask learnt from the years before let 15 % through; within
+8 km of the summit of an active volcano `select()` keeps none of them.
 
 What the failures say:
 
-- **The Etna lava flow** ([#15](https://github.com/agent-engineering-studio/firms-client/issues/15)):
-  FIRMS types 44 % of its detections as vegetation fires, and the static
-  mask, learnt from the years before, still lets 15 % through.
 - **Fires on cropland** ([#17](https://github.com/agent-engineering-studio/firms-client/issues/17)):
   where EFFIS says the land was at least 90 % agricultural (CORINE),
   `classify_burning` gets 1 of 4 right. The other three come out `mixed`:
@@ -1177,7 +1408,8 @@ What the failures say:
 `trust()` scores the Etna lava flow 0, as it should, but for a reason that
 is itself wrong: the static mask learnt that cell as offshore (FIRMS
 `type` 3, 4 fire-days in 2 years). FIRMS types some detections on the
-flanks of Etna as offshore platforms.
+flanks of Etna as offshore platforms. A learnt cell keeps its own verdict;
+the volcanic rule speaks where the mask learnt nothing.
 
 Taranto's steelworks is dropped with the archive's `type`, and with the
 type hidden, as in the area API, the mask drops it too, and with it the 30
@@ -1219,7 +1451,7 @@ every change; `make bench-data` downloads and crops them again.
 | a missing year is an empty file | it is a 404 with a JSON body; an error with status 200 is caught too |
 | a bad MAP_KEY returns JSON | it is HTTP **400** with plain text `Invalid MAP_KEY.` |
 | the date in the area API ends the window | it **starts** it: `DATE .. DATE + days - 1`; without a date, the window ends today |
-| `type` 0 is always vegetation | a **lava flow** outside the volcano mask is `type` 0 too: Italy's largest 2025 "vegetation fire" event, 16-21 February, is on the flank of Etna |
+| `type` 0 is always vegetation | a **lava flow** outside the volcano mask is `type` 0 too: Italy's largest 2025 "vegetation fire" event, 16-21 February, is on the flank of Etna; `select()` now drops what is within 8 km of an active volcano |
 | near-real-time rows say what burned | the `*_NRT` sources have **no `type`** column (all four): a steelworks looks like a fire; use a static-source mask. The `*_SP` sources have it |
 | a country's mask cleans any box | it knows that country only: over `6,36,19,47.6`, 40 of the 56 NOAA-20 rows of 5 days left without `type` by Italy's mask were in Algeria (Skikda), Tunisia, Croatia and Bosnia. Clip the box to the country |
 | every NRT source runs up to today | `VIIRS_SNPP_NRT` has no data after 2026-11-02; ask `data_availability()`, the missing-data table does not say it |
@@ -1239,33 +1471,39 @@ All checked against the live service on 3 November 2026; the area API rows (date
 | `download_archive(…)` | async | the CSV's `Path` in the data directory, downloaded if missing |
 | `fetch_area(client, map_key, source, bbox, *, days=1, on_date=None, retry=None)` | async | detections over a bbox, 1-5 days |
 | `fetch_area_range(client, map_key, source, bbox, start, end, *, retry=None)` | async | any date range, in 5-day requests |
-| `RetryPolicy(attempts=3, backoff_s=1.0, max_backoff_s=30.0, …)` | type | opt-in retries for every fetch (`retry=`) |
+| `limen_common.http.RetryPolicy(retries=3, backoff_s=1.0, max_backoff_s=30.0, …)` | type | opt-in retries for every fetch (`retry=`); `RetryPolicy` is its deprecated 0.12 name |
 | `cluster(hotspots, *, radius_m=750.0, gap_days=1)` | pure | hotspots → `list[FireEvent]`, largest first |
 | `summarize(hotspots, *, top_events=10, top_cells=5, …)` | pure | a JSON-ready digest, a few KB, for people and LLMs |
-| `fetch_static_mask(client, country, *, product, first_year, last_year, rules)` | async | the static-source mask of a country, built once and cached |
+| `fetch_static_mask(client, country, *, product, first_year, last_year, rules, today)` | async | the static-source mask of a country, built once and cached |
 | `build_static_mask(hotspots, rules)`, `StaticMask.label/verdict/save/load`, `MaskRules` | pure | the same from rows you have |
-| `season_anomaly(client, country, year, *, month, bbox, product)` | async | a year or month against the other archive years |
+| `static_model()` → `StaticModel.probabilities/label`, `static_features`, `StaticFeatures`, `STATIC_FEATURES` | pure | the probability that a detection is a static source, for places with little history |
+| `season_anomaly(client, country, year, *, month, bbox, product, last_year, today)` | async | a year or month against the other archive years |
 | `anomaly(series, year)` → `Anomaly` | pure | the same for any `{year: value}` series |
 | `bulletin_facts(event, *, places, mask, anomaly, burning, region, season_of)`, `Place`, `nearest_places` | pure | the facts a bulletin may use |
 | `draft_bulletin(facts, writer, *, language, retries)` → `Bulletin`, `check_grounding` | async / pure | an LLM draft, checked against the facts |
 | `ClaudeWriter(client=None, *, model="claude-opus-5-5", effort="medium")` | extra `[claude]` | a writer on the Anthropic API |
-| `classify_burning(event, land, rules)` → `BurningVerdict`, `event_land_cover`, `BurningRules` | pure | crop burning, wildfire or other, by land cover |
+| `classify_burning(event, land, rules)` → `BurningVerdict`, `event_land_cover`, `BurningRules` | pure | crop burning, wildfire, volcanic or other, by land cover |
+| `classify_burning_async(event, land, rules)` → `BurningVerdict` | async | the same in a worker thread, for an event loop |
 | `WorldCover(source=…, year=2021)` | extra `[landcover]` | ESA WorldCover 10 m, read in place |
 | `to_geojson(hotspots)`, `to_csv(hotspots)` | pure | a GeoJSON `FeatureCollection`, a CSV of every field |
-| `select(hotspots, *, vegetation_only, min_confidence, min_confidence_pct, min_frp_mw)` | pure | keep what looks like a fire |
+| `select(hotspots, *, vegetation_only, min_confidence, min_confidence_pct, min_frp_mw, volcano_km)` | pure | keep what looks like a fire |
+| `near_volcano(lat, lon, *, radius_km)` → `NearVolcano`, `active_volcanoes()` → `tuple[Volcano, ...]` | pure | the active volcano within 8 km, from the Smithsonian GVP list |
 | `parse_csv(text)` | pure | CSV text → `list[Hotspot]` |
 | `confidence_level(raw)` | pure | MODIS % or VIIRS level → `"low"` / `"nominal"` / `"high"` |
 | `is_hotspot_csv(text)` | pure | is this a hotspot CSV, or an error page? |
 | `archive_url`, `archive_filename`, `area_url`, `area_windows`, `archive_years` | pure | URLs, file names, 5-day windows, year ranges |
-| `default_directory()` | pure | `$DATA_ROOT/firms-client` (`FIRMS_DATA_DIR` overrides it), else `~/.cache/firms-client` |
+| `default_directory()` | pure | `$FIRMS_CLIENT_DATA_DIR`, `$FIRMS_DATA_DIR`, `$DATA_ROOT/firms-client`, else `~/.cache/firms-client` |
+| `local_date(acq_date, acq_time, tz)`, `acquired_at(acq_date, acq_time)`, `LOCAL_TZ` | pure | the local day of a detection (Europe/Rome), its UTC instant; `Hotspot.acq_date_local` |
+| `redact(text, *keys)`, `firms_client.redaction` | pure | the MAP_KEY out of a text, an exception, a log record |
 | `init(directory=None, *, country, years, bbox, products, client, retry)` → `InitReport` | async | archives and whole WorldCover tiles, once, resumable; `download_worldcover_tile`, `worldcover_tiles` |
+| `download_worldcover(bbox, directory=None, *, year, client, retry)` → `InitReport` | async | the whole WorldCover tiles of a box alone, resumable, no `rasterio` |
 | `MODIS`, `VIIRS_SNPP`, `ARCHIVE_PRODUCTS`, `NRT_SOURCES`, `SP_SOURCES`, `MAX_AREA_DAYS` | constants | products and sources |
 | `VEGETATION_FIRE`, `ACTIVE_VOLCANO`, `STATIC_LAND_SOURCE`, `OFFSHORE` | constants | the `type` values |
-| `Hotspot`, `FireEvent`, `ArchiveProduct`, `BBox`, `ConfidenceLevel` | types | |
+| `Hotspot`, `FireEvent`, `ArchiveProduct`, `BBox` (`limen_common.BBox`), `BoxLike`, `ConfidenceLevel` | types | |
 | `ATTRIBUTION`, `TYPE_NAMES` | constants | the NASA acknowledgement, names for `type` |
 | `read_csv(text, *, mask, vegetation_only, min_confidence, …)` → `CsvReading` | pure | parse, label with the mask, select; with the count of the rows dropped |
 | `area_error(status_code, text)` | pure | why an area API answer is not data, or `None`: for your own HTTP layer |
-| `ArchiveProduct.sp_source`, `archive_product_of(filename)`, `last_archive_year()`, `archive_years_complete(wanted, found)` | pure | the `*_SP` source of an archive, the product of a file name, which years to ask and whether they all came |
+| `ArchiveProduct.sp_source`, `archive_product_of(filename)`, `last_archive_year(today)`, `archive_years_complete(wanted, found)` | pure | the `*_SP` source of an archive, the product of a file name, which years to ask and whether they all came |
 | `static_mask_from_archives({year: text}, *, country)`, `static_mask_filename(country, first, last)` | pure | the mask from archives you fetched yourself, and its file name |
 | `WorldCover.local(directory=None)`, `worldcover_path(url, directory=None)`, `WORLDCOVER_DIR` | pure | the local tiles and never the bucket (`None` when there is none); where a tile lives |
 | `LaeaGrid.anchored(cell, south_west, *, size_m)`, `grid.misplaced(centres)` | pure | a grid kept in a table, rebuilt from one cell and checked on a sample |
@@ -1275,6 +1513,8 @@ All checked against the live service on 3 November 2026; the area API rows (date
 | `within(hotspots, bbox)` | pure | the hotspots inside a bbox: one region of a country |
 | `cell_stats(hotspots, grid, *, cells, mask, land)` → `{cell: CellStats}` | pure | fire-days, land under the fires and distance from static sources, per cell |
 | `LaeaGrid(size_m=1000, origin=(0, 0))`, `DegreeGrid(step)`, `Grid`, `laea`, `laea_inverse` | pure | the EEA 1 km grid (ETRS89-LAEA) and degree grids, no pyproj |
+| `build_training_set(rows, *, grid, start, end, bbox \| cells, mask, missing, land)`, `write_training_csv(table, out)` → `TrainingBalance`, `TRAINING_COLUMNS` | pure | a daily table per cell: fire, no fire, or not observed (never a silent 0), streamed to CSV |
+| `day_observed(day, latitude, *, product, missing)`, `grid_cells(grid, bbox)`, `footprint(rows, grid)` | pure | whether FIRMS had data and an overpass that day; the cells of a box; the cells an archive covers |
 | `firms_client.answers`: `fire_history`, `archive_digest`, `area_digest`, `season_digest`, `export_geojson`, `fires_in_area`, `event_facts`, `trust_at`, `detection_odds`, `check_answer`, `ANSWER_RULES` | async / pure | answers for an assistant or a tool server, one call per tool (see above) |
 | `FirmsError` | exception | FIRMS answered, but not with a hotspot CSV |
 
@@ -1302,8 +1542,8 @@ the 2025 Italian archives.
 
 - 🌍 **More archives**: per-country files for other products, if FIRMS
   publishes them; a list of the country names FIRMS accepts.
-- 🌋 **Volcano proximity** in the static mask, and masks for more countries,
-  measured with `docs/evaluate_mask.py`.
+- 🌋 **Masks for more countries**, measured with `docs/evaluate_mask.py`;
+  the volcano radius measured on volcanoes other than Etna.
 - 📓 **Notebooks**: a national fire history, a burnt-area comparison.
 
 The full plan, including the AI features (answers for assistants, a learned

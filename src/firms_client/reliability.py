@@ -42,6 +42,10 @@ pretend to:
 * why a field burnt: the land says *what* burnt, not whether it was
   stubble burning;
 * other countries: the table is measured on Italy.
+
+:meth:`Reliability.common` gives the answer of :func:`trust` on the scale
+every Limen library shares (:class:`limen_common.Reliability`): the same
+score, not measured where it is ``None``.
 """
 
 from __future__ import annotations
@@ -52,6 +56,8 @@ from functools import cache
 from importlib.resources import files
 from typing import TYPE_CHECKING, Any, Final
 
+import limen_common
+
 from firms_client.landcover import (
     NO_VEGETATION,
     WORLDCOVER_CLASSES,
@@ -59,7 +65,6 @@ from firms_client.landcover import (
     LandCover,
     land_kind,
 )
-from firms_client.summary import TYPE_NAMES
 
 if TYPE_CHECKING:
     from firms_client.mask import StaticMask
@@ -103,6 +108,21 @@ class Reliability:
             "reasons": list(self.reasons),
         }
 
+    def common(self) -> limen_common.Reliability:
+        """This answer as a :class:`limen_common.Reliability`, the scale every Limen library shares.
+
+        Not measured when :attr:`score` is ``None`` (no mask and no land
+        cover), with the reason; otherwise the same score and reasons. Its
+        :attr:`~limen_common.Reliability.level` reads the score with the
+        shared cut-offs (fair from 0.4, good from 0.7): the mixed land part
+        (0.3) and built-up ground (0.2) are ``poor``, a clear place (1.0)
+        ``good``. :attr:`reliable` keeps this library's own threshold,
+        :data:`RELIABLE_FROM`.
+        """
+        if self.score is None:
+            return limen_common.Reliability.not_measured(*self.reasons)
+        return limen_common.Reliability.of(self.score, *self.reasons)
+
 
 def trust(
     latitude: float,
@@ -126,10 +146,7 @@ def trust(
         static = 1.0
         if found is not None:
             static = 0.0
-            name = TYPE_NAMES.get(found.detection_type, "static").replace("_", " ")
-            reasons.append(
-                f"{name}: {found.fire_days} fire-days over {found.years} years in the archives"
-            )
+            reasons.append(found.describe())
     land_part: float | None = None
     named: dict[str, float] = {}
     if land is not None:

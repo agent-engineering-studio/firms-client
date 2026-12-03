@@ -56,6 +56,235 @@ The area API and `ClaudeWriter` checked against the live services on
   they are those of the facts; negative numbers ("-0,4", "−0.4") are
   checked, with the sign free, instead of skipped; a place named in
   `season.of` is in the facts.
+The library reads no clock, keeps the MAP_KEY out of every message, and
+stands on [limen-common](https://github.com/agent-engineering-studio/limen-common)
+for its retry policy, data folder, box and reliability. ([#49], [#50])
+
+### Added
+
+- `Hotspot.acq_date_local`: the day of the overpass in Italy (Europe/Rome,
+  through `zoneinfo`), next to `acq_date`, which stays the UTC day FIRMS
+  writes. `local_date(acq_date, acq_time, tz=LOCAL_TZ)` for another zone,
+  `acquired_at(acq_date, acq_time)` and `Hotspot.acquired_at` for the aware
+  UTC instant. On the Italian VIIRS S-NPP archives 2012-2025 the night
+  passes fall from 23:00 to 02:59 UTC; the 10,012 detections of 23:xx UTC
+  (2.9 % of 342,236; 4,855 of the 208,897 fires `select()` keeps, 2.3 %) are
+  dated the next day in Rome. None of the 5,076 MODIS detections of 2025 is.
+  ([#49])
+- `firms_client.redaction`: `redact(text, *keys)` (also `firms_client.redact`),
+  `scrub(error, *keys)`, `redacting(*keys)` and `RedactingFilter`. The key is
+  replaced by `***` where a FIRMS URL carries it (after `area/csv/` and
+  `data_availability/csv/`, the `MAP_KEY=` parameter), and wherever a key
+  this library has sent appears (from 8 characters up, kept in memory only,
+  so a proxy URL loses it too). ([#49])
+- `Reliability.common()`: the answer of `trust()` as a
+  `limen_common.Reliability`, the same score and reasons, not measured when
+  the score is `None`. Its `level` reads the shared cut-offs (fair from 0.4,
+  good from 0.7): the mixed land part (0.3) and built-up ground (0.2) are
+  `poor`, a clear place (1.0) `good`. `reliable` keeps `RELIABLE_FROM` (0.5).
+  ([#50])
+- `FIRMS_CLIENT_DATA_DIR` (`ENV_DATA_DIR_COMMON`): the name every Limen
+  library reads for its own folder. `BoxLike`: a `BBox` or a plain 4-tuple,
+  what every function taking a box accepts. ([#50])
+- Tests: no call in `src/` reads the clock (`date.today()`, `datetime.now()`,
+  `time.time()` and the like; the CLI excepted); a failing request
+  (connection refused, HTTP 400, 500, an error page echoing the URL) leaves
+  no key in the exception, its chain, its request's URL, its traceback, the
+  `httpx` log lines or the CLI's message.
+
+### Changed
+
+- **Nothing in the library reads the clock** ([#49]). A default that meant
+  "last year" now needs the day it is said on, as a keyword-only `today`
+  (`now` for `sync`), else `ValueError` saying so; passing `last_year` (or
+  `until`) still needs neither:
+  - `last_archive_year(today)`: `today` is required (it was optional);
+  - `fetch_static_mask(..., today=None)`, `season_anomaly(..., today=None)`
+    (the series still ends at `year` if that is later), `latest_archive(...,
+    until=None, today=None)`;
+  - `answers.fire_history`, `answers.season_digest`, and `answers.area_digest`
+    and `answers.trust_at` when given `mask_country`. `fires_in_area`,
+    `event_facts`, `archive_digest` and `export_geojson` need no date and
+    are unchanged;
+  - `sync(..., now=None)`: the archives up to the year before `now`, and
+    `sync.json`'s `synced` is `now` (ISO 8601), or `null` when not given
+    (it was the clock, and the field was a `str`).
+  The `firms` command line reads the clock and passes it, so its commands
+  behave as before; so does the demo API.
+- **The MAP_KEY never leaves in a message** ([#49]). The errors of
+  `fetch_area` (and `fetch_area_range`), `map_key_status` and
+  `data_availability` are the same exceptions, with `***` in place of the
+  key in their text and in their request's URL (the `httpx.Request` is
+  changed in place). Importing `firms_client` adds a `RedactingFilter` to
+  the `httpx` logger, whose INFO line for each request carried the area
+  URL, key included. `firms` prints its errors through `redact()`.
+- The library depends on `limen-common[http]>=0.1.1,<0.2` (its only
+  dependency is `httpx`, already the core's). `make test-core` passes with
+  it as a core dependency. ([#50])
+- Retries are `limen_common.http.RetryPolicy` ([#50]), still opt-in and
+  applied by the same loop to every fetch, streamed downloads included.
+  Same statuses retried (429, 500, 502, 503, 504) and transport errors, same
+  backoff (from 1 s, doubling, at most 30 s), same `Retry-After` in seconds.
+  **The default is 3 retries, so 4 tries** (0.12: `attempts=3`, 3 tries):
+  `retry=RetryPolicy()` waits at most 1 + 2 + 4 = 7 s before its last try
+  instead of 3 s. Every `retry=` takes any `limen_common.http.RetryPolicy`.
+- The data directory follows `limen_common.data_dir` ([#50]):
+  `FIRMS_CLIENT_DATA_DIR` first, then `FIRMS_DATA_DIR` (as before), then
+  `$DATA_ROOT/firms-client` (as before), each from the environment or the
+  `.env`; the fallback stays `~/.cache/firms-client` (or
+  `$XDG_CACHE_HOME`), not limen-common's `./data/firms-client`, so a folder
+  filled before keeps being read. **Precedence**: when both are set,
+  `FIRMS_CLIENT_DATA_DIR` wins over `FIRMS_DATA_DIR`; nothing else moves.
+  A removed current directory no longer breaks the `.env` lookup.
+- `BBox` is `limen_common.BBox` ([#50]), a named tuple (`west`, `south`,
+  `east`, `north`) equal to the plain tuple, so JSON and comparisons are
+  unchanged. Functions take a `BBox` or a 4-tuple; `parse_bbox`,
+  `FireEvent.bbox` and the box of a note return a `BBox`. The CLI's
+  `--bbox` is checked by `BBox.of`: a box upside down (west > east, south >
+  north) or out of range is now refused at once.
+
+### Deprecated
+
+- `firms_client.RetryPolicy` (and `firms_client.retry.RetryPolicy`): it is
+  now `limen_common.http.RetryPolicy` under its old name, with a
+  `DeprecationWarning`; it still takes `attempts=` (tries in all, mapped to
+  `retries = attempts - 1`), `transport_errors=False` (honoured) and
+  `.delay(attempt, retry_after)`. It goes in 0.14: use
+  `limen_common.http.RetryPolicy(retries=...)`. ([#50])
+
+[#49]: https://github.com/agent-engineering-studio/firms-client/issues/49
+[#50]: https://github.com/agent-engineering-studio/firms-client/issues/50
+### Added
+
+- Active volcanoes (`firms_client.volcanoes`, #15): `near_volcano(lat, lon,
+  *, radius_km=VOLCANO_RADIUS_KM)` → `NearVolcano` (`volcano`,
+  `distance_km`, `describe()`, `as_dict()`) or `None`, and
+  `active_volcanoes()` → `tuple[Volcano, ...]`: the 174 volcanoes with an
+  eruption since 2012 in the Smithsonian Global Volcanism Program's
+  *Volcanoes of the World* (Holocene list, public WFS layer, read on
+  2026-12-03; only number, name, country, position and last eruption year
+  are kept), shipped as `data/volcanoes.csv` and rebuilt by
+  `tools/build_volcanoes.py`. In Italy: Etna and Stromboli. Vesuvius (last
+  eruption 1944) is not on it: 543 `type` 0 detections within 8 km of its
+  summit, 369 of them in July 2017 and August 2025. A rule around the
+  cells the archives label `type` 1 was not chosen for that reason: FIRMS
+  labelled 4 Vesuvius detections `type` 1, and the 2012-2025 mask has a
+  `type` 1 cell there.
+- `VOLCANO_RADIUS_KM` = 8 km, measured on Etna, 2012-2025: 80 % of Italy's
+  `type` 0 detections fall in June-September; within 8 km of Etna's summit
+  33 % do (157 of 473), and every 1-km ring from 3 to 9 km stays at or
+  below 45 %; from 10 to 15 km it is 75-92 %, the fire season. The 2025 lava
+  flow reaches 5.2 km. The cost: 157 June-September detections in 14 years
+  within 8 km that may include wildfires. Stromboli (about 3 km across) is
+  inside the radius whole.
+- `classify_burning(..., volcano_km=VOLCANO_RADIUS_KM)` says `volcanic`
+  when at least half of an event's hotspots are near an active volcano,
+  whatever the land: the Etna event of 16-21 February 2025 (25 hotspots)
+  was `wildfire, natural vegetation 86%`, and is now `volcanic: 100% of
+  the hotspots near an active volcano (Etna, 3.3 km from the summit)`.
+- `bulletin_facts(..., volcano_km=VOLCANO_RADIUS_KM)`: a `volcano` fact
+  (`name`, `distance_km`, `share_of_event`, `source`) and a caveat «near an
+  active volcano»; `facts.area` (and so `note_facts`): `volcano`, the
+  detections left out as near one, with a note, and `note_text` says it.
+
+### Changed
+
+- `select(..., volcano_km=VOLCANO_RADIUS_KM)`: with `vegetation_only`, a
+  row within 8 km of the summit of an active volcano is dropped whatever
+  its `type` (`volcano_km=None` keeps it). VIIRS S-NPP, Italy 2025: 14,880
+  fires → 14,805, 8,250 events → 8,228; MODIS unchanged (3,315).
+- The static mask: `MaskRules.volcano_km` (default 8 km, applied when the
+  mask is read, saved with it; a mask saved before reads the default), and
+  a third verdict, `volcanic`, for a position near an active volcano whose
+  own cell is not static. `CellVerdict` gains `volcano` and `describe()`;
+  its history (`detections`, `fire_days`, `years`, `months`,
+  `static_share`) is `None` for `volcanic`, which is not learnt. `trust()`
+  and `cell_stats()` give the volcano as the reason.
+- `docs/evaluate_mask.py`, Italy 2025, before → after: recall 99.3 %
+  (5,773 → 5,775 of 5,816), right type 97.1 % (unchanged), precision 91.6 %
+  → 91.2 %, type 0 masked 3.0 % → 3.2 % (530 → 556). The difference is the
+  29 rows of the volcanic rule, now shown apart: FIRMS types 26 of them 0,
+  all on Etna (13 in February 2025, the lava flow); on the learnt cells
+  precision is 91.6 %, as before. Static detections kept by `select()` with
+  the mask: 42 → 40.
+- Benchmark: the two Etna checks pass (share kept 0.436 → 0, 0.149 → 0):
+  36 of 41. `results.json` re-recorded with `python -m benchmarks.run
+  --record`; `faithful.json` facts regenerated (`volcano: null` added).
+- `firms_client.static_model` (#13): the probability that a VIIRS detection
+  is a static source (industry, flare, offshore), for places the static
+  mask has no history of. `static_model()` → `StaticModel` with
+  `probabilities(rows, *, history=(), mask=None)` (`None` for MODIS rows)
+  and `label(rows, *, history, mask, threshold, overwrite, spare_frp_mw)`
+  (`type` 2 from the threshold, default 0.5, then `select()` drops it);
+  `static_features()`, `StaticFeatures`, `STATIC_FEATURES`. Features: FRP,
+  I4 brightness, I4 - I5, day/night, scan, track, the fire-days of the
+  0.01° cell and of its neighbours before the row's day, the distance to
+  the nearest static cell of a mask. Gradient-boosted trees (scikit-learn
+  `HistGradientBoostingClassifier`, 120 trees) trained on Italy and Spain
+  2013-2022, `type` 2-3 against `type` 0, volcanoes (`type` 1) left out;
+  shipped as `data/static_model.json` (58 KB) with its model card
+  (`data/static_model.md`), evaluated in pure Python: no new dependency and
+  no extra. Tested on Greece and Portugal 2024-2025: with no archive year
+  it finds 86.6% of the static detections at 88.1% precision, where the
+  mask finds none; with 1 to 13 years it matches the mask (pooled static F1
+  0.931 against 0.930 at one year, 0.907 against 0.904 with all years).
+- `tools/train_static_model.py`: trains the model, checks the exported trees
+  against scikit-learn (max difference 2.1e-07), measures it against the
+  mask and writes the model card and `tools/static_model_results.json`.
+  Its dependencies (numpy, scikit-learn) are the `ml` dependency group,
+  never installed with the package.
+- `build_training_set(rows, *, grid, start, end, bbox | cells, mask, missing, land)`
+  (#12): a gridded daily table, one row per cell per day, with `cell_id`,
+  `lat`, `lon`, `date`, `fire`, `detections`, `frp_mw_sum`, `observed`, and
+  the `classify_burning` kind of the fire's event when a land cover is
+  given. It builds the table and trains nothing. A cell-day is `observed`
+  when the day is in the product's record (`FIRST_DAY`: VIIRS S-NPP from
+  2012-01-20), the missing-data table of FIRMS does not list it, and the
+  product passes over the latitude every day (VIIRS everywhere, MODIS from
+  32.2°); otherwise `fire`, `detections` and `frp_mw_sum` are `None`, never
+  0. Clouds are not known. Detections at the static sources of the mask
+  are dropped, the `persistent` ones typed 0 included.
+- `write_training_csv(table, out)` -> `TrainingBalance` (fire, no fire, not
+  observed): the table streamed to CSV with the standard library, no new
+  dependency. `day_observed`, `grid_cells(grid, bbox)`, `footprint(rows,
+  grid)` (the cells an archive covers), `TRAINING_COLUMNS`.
+- `firms training-set COUNTRY FIRST [LAST] [--size-km 10] [--bbox] [--mask]
+  [--land] [--out FILE]`: the same from a shell; it always reads the
+  missing-data table.
+- `docs/training_set_italy.py`: Italy, VIIRS S-NPP 2012-2025, 10 km cells:
+  2,932 cells (the archive's footprint) × 5,114 days = 14,994,248 rows,
+  151 MB gzipped, built in 195 s. Fire 106,420 (0.71 %), no fire
+  14,729,500 (98.2 %), not observed 158,328 (1.06 %: 19 days before the
+  first VIIRS day, 35 days with no S-NPP data). No archive detection falls
+  on a day the missing-data table lists.
+- README: a recipe for the table and for joining ERA5 and NDVI (the user's,
+  with pandas and xarray). The roadmap marks training sets shipped.
+- `download_worldcover(bbox, directory=None, *, year=2021, client=None,
+  retry=None)` -> `InitReport`: the whole ESA WorldCover tiles over a box
+  into `worldcover/` of the data directory, the WorldCover half of `init`
+  alone. Streamed to `.part` and renamed, a tile already there skipped, a
+  tile of open sea (HTTP 404) listed in `missing` and not an error, a
+  failed tile recorded and the rest goes on. No `rasterio` needed.
+  `WorldCover.local(directory)` reads the tiles. Over Italy (6,35,19,48):
+  23 tiles, 1.3 GB, 232 s; a second run 1 s.
+- `classify_burning_async(event, land, rules=None, *, sample, radius_m)`:
+  `classify_burning` in a worker thread (`asyncio.to_thread`), so async
+  code does not block its loop on WorldCover reads.
+
+### Changed
+
+- `WorldCover` reads one position at a time under a lock, so one instance
+  may be shared by threads (`asyncio.gather` of `classify_burning_async`):
+  a GDAL dataset is not safe across threads.
+- `area_digest(..., land_cover=True)` classifies its events with
+  `classify_burning_async`, off the event loop.
+- `docs/landcover_italy.py` reads the tiles of the data directory when there
+  are some (`bucket` as fifth argument forces the bucket). Its 400 events
+  of Italy 2025 took 2 s on the downloaded tiles and 36-42 s from the
+  bucket (2026-12-03), with the same 400 verdicts. `GDAL_CACHEMAX` from
+  16 MB to 1 GB made no measurable difference. A faster mode was measured
+  and not added: `sample=1` changes 26 of the 400 verdicts, the event's
+  centre alone at 95 m changes 63, for a few seconds saved.
 
 ## [0.12.0] - 2026-11-29
 
