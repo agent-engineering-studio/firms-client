@@ -613,6 +613,99 @@ filter, the top of the list would be your country's steelworks.
 
 From a shell: `firms cells Italy 2024 2025 --mask --land > cells.csv`.
 
+### A training set for a fire-risk model
+
+`build_training_set` gives one row per grid cell per day: `cell_id`, `lat`,
+`lon`, `date`, `fire` (1 or 0), `detections`, `frp_mw_sum`, `observed`, and
+the `classify_burning` kind of the fire when a land cover is given. It
+builds the table and trains nothing.
+
+```python
+from datetime import date
+from firms_client import (
+    LaeaGrid,
+    build_training_set,
+    footprint,
+    missing_days,
+    select,
+    write_training_csv,
+)
+
+rows = []
+for year in range(2012, 2026):
+    rows += await fetch_archive(client, VIIRS_SNPP, year, "Italy") or []
+grid = LaeaGrid(size_m=10_000)  # 10 km cells of the EEA grid: 10kmE455N138
+table = build_training_set(
+    select(rows, vegetation_only=False),
+    grid=grid,
+    start=date(2012, 1, 1),
+    end=date(2025, 12, 31),
+    cells=footprint(rows, grid),  # or bbox=(w, s, e, n)
+    mask=await fetch_static_mask(client, "Italy"),  # steelworks and flares out
+    missing=await missing_days(client),  # the days FIRMS has no data
+)
+with open("train.csv", "w", newline="") as out:
+    balance = write_training_csv(table, out)  # streamed: no pandas needed
+print(balance.describe())
+```
+
+**The presence-only trap.** FIRMS lists the fires it saw, never the places
+it looked at. A day with no data is not a day with no fire, so a cell-day is
+`observed` only when the day is in the product's record (VIIRS S-NPP from 20
+January 2012), FIRMS's missing-data table does not list it, and the
+satellite passes over that latitude every day (VIIRS everywhere, MODIS from
+32.2°). Otherwise `observed` is `False` and `fire`, `detections` and
+`frp_mw_sum` are empty, never 0. **Clouds are not known**: FIRMS publishes no
+cloud mask, so an observed day under cloud reads as `fire = 0`; and small
+fires are often missed (`seen()`). Treat `0` as "no fire FIRMS could
+detect".
+
+Italy, 2012-2025, 10 km cells (`docs/training_set_italy.py`, 3.5 minutes on
+a laptop): 2,932 cells (the archive's footprint) × 5,114 days = 14,994,248
+rows, 151 MB gzipped. Fire 106,420 (0.71 %), no fire 14,729,500 (98.2 %),
+not observed 158,328 (1.06 %: 19 days before the first VIIRS day and 35
+days with no S-NPP data). No detection of the archive falls on a day the
+missing-data table lists.
+
+From a shell: `firms training-set Italy 2012 2025 --size-km 10 --mask --out train.csv`.
+
+**Joining weather and vegetation is yours.** The table has the cell centre
+and the day, which is all a join needs. A recipe with pandas and xarray
+(not dependencies of this library):
+
+```python
+import pandas as pd
+import xarray as xr
+
+train = pd.read_csv("train.csv", parse_dates=["date"])
+train = train[train.observed]  # or keep them, and model the missing days
+
+# ERA5 daily (Copernicus CDS: 2 m temperature, precipitation, wind, ...),
+# nearest grid point to each cell centre, same day.
+era5 = xr.open_dataset("era5_daily_italy.nc")
+at = era5.sel(
+    latitude=xr.DataArray(train.lat.to_numpy(), dims="row"),
+    longitude=xr.DataArray(train.lon.to_numpy(), dims="row"),
+    time=xr.DataArray(train.date.to_numpy(), dims="row"),
+    method="nearest",
+)
+train = train.assign(**{name: at[name].to_numpy() for name in ("t2m", "tp")})
+
+# NDVI (MODIS MOD13A2, 16-day composites): your mean per cell_id, then the
+# last composite *before* the day; one after it sees the burn scar.
+ndvi = pd.read_csv("ndvi_cells.csv", parse_dates=["date"])  # cell_id, date, ndvi
+train = pd.merge_asof(
+    train.sort_values("date"),
+    ndvi.sort_values("date"),
+    on="date",
+    by="cell_id",
+    direction="backward",
+)
+```
+
+Split by year, not at random: neighbouring days of one fire are not
+independent samples.
+
 ### A monthly chart
 
 With `pip install matplotlib`:
@@ -1217,6 +1310,8 @@ All checked against the live service on 3 November 2026.
 | `within(hotspots, bbox)` | pure | the hotspots inside a bbox: one region of a country |
 | `cell_stats(hotspots, grid, *, cells, mask, land)` → `{cell: CellStats}` | pure | fire-days, land under the fires and distance from static sources, per cell |
 | `LaeaGrid(size_m=1000, origin=(0, 0))`, `DegreeGrid(step)`, `Grid`, `laea`, `laea_inverse` | pure | the EEA 1 km grid (ETRS89-LAEA) and degree grids, no pyproj |
+| `build_training_set(rows, *, grid, start, end, bbox \| cells, mask, missing, land)`, `write_training_csv(table, out)` → `TrainingBalance`, `TRAINING_COLUMNS` | pure | a daily table per cell: fire, no fire, or not observed (never a silent 0), streamed to CSV |
+| `day_observed(day, latitude, *, product, missing)`, `grid_cells(grid, bbox)`, `footprint(rows, grid)` | pure | whether FIRMS had data and an overpass that day; the cells of a box; the cells an archive covers |
 | `firms_client.answers`: `fire_history`, `archive_digest`, `area_digest`, `season_digest`, `export_geojson`, `fires_in_area`, `event_facts`, `trust_at`, `detection_odds`, `check_answer`, `ANSWER_RULES` | async / pure | answers for an assistant or a tool server, one call per tool (see above) |
 | `FirmsError` | exception | FIRMS answered, but not with a hotspot CSV |
 
