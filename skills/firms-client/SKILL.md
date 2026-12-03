@@ -79,7 +79,9 @@ asyncio.run(main())
    and volcanoes are really hot. Only the FIRMS `type` says what burnt, and
    `select()` uses it.
 3. **Near-real-time rows have no `type`.** Industry looks like fire there.
-   Label them with the static mask first: `select(mask.label(rows))`.
+   Label them with the static mask first: `select(mask.label(rows))`. A
+   country or a source with no archive history: `static_model().label(rows,
+   history=earlier_rows)`, a probability from the pixel and the fire-days.
 4. **No detection is not no fire.** FIRMS is presence-only: clouds, smoke
    and the overpass time hide fires. VIIRS saw 20 % of the Italian fires
    under 30 ha and 87 % of those of 300-1,000 ha (`seen(area_ha)`). Some

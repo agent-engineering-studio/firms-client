@@ -63,7 +63,7 @@
     <div class="phases">
       <div class="phase"><span class="v">v0.3</span><h3>Foundations</h3><ul><li>✅ opt-in retries for 429 / 5xx</li><li>✅ area API over long date ranges</li><li>✅ keep every CSV column</li><li>✅ <code>firms</code> command line</li></ul></div>
       <div class="phase"><span class="v">v0.4</span><h3>AI-ready</h3><ul><li>✅ <code>summarize()</code>: compact stats for LLMs</li><li>✅ fire events (spatio-temporal clusters)</li><li>✅ answers for assistants (<code>firms_client.answers</code>)</li><li>✅ <code>llms.txt</code> (on this site)</li></ul></div>
-      <div class="phase"><span class="v">v0.5</span><h3>Learned filters</h3><ul><li>✅ static-source mask from the archives</li><li>✅ anomaly vs the historical baseline</li><li><code>type</code> classifier for new sources</li></ul></div>
+      <div class="phase"><span class="v">v0.5</span><h3>Learned filters</h3><ul><li>✅ static-source mask from the archives</li><li>✅ anomaly vs the historical baseline</li><li>✅ <code>type</code> classifier for new sources</li></ul></div>
       <div class="phase"><span class="v">v1.0</span><h3>Answers</h3><ul><li>✅ grounded alert bulletins</li><li>✅ crop burning vs wildfire, with land cover</li><li>training sets for fire-risk models</li></ul></div>
     </div>
   </section>
@@ -171,13 +171,14 @@ fires = select(mask.label(live))  <span class="c"># NRT rows get the type of the
 
     <div class="feature" id="classifier">
       <h3>🎯 A <code>type</code> classifier for new sources</h3>
-      <div class="meta"><span class="tag ai">ML</span><span class="tag">next</span><span class="tag">large</span><span class="tag">extra: <code>[ml]</code></span></div>
+      <div class="meta"><span class="tag ai">ML</span><span class="tag">done</span><span class="tag">large</span><span class="tag">core, no dependency</span></div>
       <p>The mask only knows places that were hot before. A new biogas plant or a new flare needs a model. A gradient-boosted classifier trained on the archives' labelled rows (millions across countries) with features from a single detection and its neighbourhood: FRP, the brightness bands, day/night, scan and track, fire-days of the cell so far, distance to the nearest known static source.</p>
       <ul>
         <li>trained offline per region, shipped as a small model file with a model card;</li>
         <li>validated on years and countries it never saw;</li>
         <li>outputs a probability, so <code>select()</code> can take a threshold instead of a hard rule.</li>
       </ul>
+      <p><strong>Done</strong> (<code>StaticModel</code>, <code>static_model()</code>): trained on Italy and Spain 2013-2022, tested on Greece and Portugal 2024-2025. With no archive year it finds 86.6% of the static detections at 88.1% precision, where the mask finds none; with one or more years it matches the mask (F1 within a point). The trees ship as a 58 KB JSON read in pure Python, so no <code>[ml]</code> extra was needed.</p>
     </div>
 
     <div class="feature" id="anomaly">
@@ -239,7 +240,7 @@ draft.grounded  <span class="c"># False if a number or a place is not in the fac
           <tr><td><a href="#anomaly">Anomaly vs baseline</a></td><td>★★</td><td>small</td><td>archives</td><td>core ✅</td></tr>
           <tr><td><a href="#retries">Retries</a>, <a href="#windows">windows</a>, <a href="#columns">columns</a></td><td>★★</td><td>small</td><td>—</td><td>core ✅</td></tr>
           <tr><td><a href="#cli">CLI</a></td><td>★★</td><td>medium</td><td>—</td><td>core (script) ✅</td></tr>
-          <tr><td><a href="#classifier"><code>type</code> classifier</a></td><td>★★</td><td>large</td><td>columns, mask</td><td><code>[ml]</code> extra</td></tr>
+          <tr><td><a href="#classifier"><code>type</code> classifier</a></td><td>★★</td><td>large</td><td>columns, mask</td><td>core ✅</td></tr>
           <tr><td><a href="#bulletins">Bulletins</a></td><td>★★</td><td>medium</td><td>events, mask, anomaly</td><td>core + extra <code>[claude]</code> ✅</td></tr>
           <tr><td><a href="#training">Training sets</a></td><td>★★</td><td>medium</td><td>mask, events</td><td><code>[ml]</code> extra</td></tr>
           <tr><td><a href="#landcover">Crop vs wildfire</a></td><td>★</td><td>large</td><td>events, land cover</td><td>extra <code>[landcover]</code> ✅</td></tr>
