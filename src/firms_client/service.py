@@ -30,9 +30,11 @@ from datetime import date
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client.errors import FirmsError
-from firms_client.retry import RetryableStatusError, RetryPolicy, retryable, with_retries
+from firms_client.redaction import redacting, remember
+from firms_client.retry import RetryableStatusError, retryable, with_retries
 from firms_client.sources import AREA_API_BASE, ArchiveProduct, archive_url
 
 SITE = "https://firms.modaps.eosdis.nasa.gov"
@@ -161,9 +163,22 @@ async def latest_archive(
     *,
     until: int | None = None,
     retry: RetryPolicy | None = None,
+    today: date | None = None,
 ) -> int | None:
-    """The last year (up to ``until``, default this year) with a published archive."""
-    year = until if until is not None else date.today().year
+    """The last year (up to ``until``, default the year of ``today``) with a published archive.
+
+    Pass ``until`` or ``today``: :class:`ValueError` without either, since the
+    library does not read the clock.
+    """
+    if until is not None:
+        year = until
+    elif today is not None:
+        year = today.year
+    else:
+        raise ValueError(
+            "latest_archive needs until or today (e.g. today=date.today()): "
+            "firms-client does not read the clock"
+        )
     while year >= product.first_year:
         response = await _get(client, archive_url(product, year, country), retry)
         if response.status_code == 200:
@@ -183,14 +198,15 @@ async def map_key_status(
     client: httpx.AsyncClient, map_key: str, *, retry: RetryPolicy | None = None
 ) -> dict[str, Any]:
     """The MAP_KEY's transactions, as FIRMS reports them (a JSON object)."""
-    response = await _get(client, MAP_KEY_STATUS_URL, retry, params={"MAP_KEY": map_key})
-    if response.status_code in (400, 401, 403):
-        raise FirmsError(response.text.strip() or f"HTTP {response.status_code}")
-    response.raise_for_status()
-    try:
-        status: dict[str, Any] = response.json()
-    except json.JSONDecodeError:
-        raise FirmsError("the MAP_KEY status is not JSON") from None
+    with redacting(remember(map_key)):
+        response = await _get(client, MAP_KEY_STATUS_URL, retry, params={"MAP_KEY": map_key})
+        if response.status_code in (400, 401, 403):
+            raise FirmsError(response.text.strip() or f"HTTP {response.status_code}")
+        response.raise_for_status()
+        try:
+            status: dict[str, Any] = response.json()
+        except json.JSONDecodeError:
+            raise FirmsError("the MAP_KEY status is not JSON") from None
     return status
 
 
@@ -202,13 +218,15 @@ async def data_availability(
     retry: RetryPolicy | None = None,
 ) -> list[dict[str, str]]:
     """The first and last date of each source, one row per source, as FIRMS writes them."""
-    url = f"{AREA_API_BASE.rsplit('/area', 1)[0]}/data_availability/csv/{map_key}/{source}"
-    response = await _get(client, url, retry)
-    if response.status_code in (400, 401, 403):
-        raise FirmsError(response.text.strip() or f"HTTP {response.status_code}")
-    response.raise_for_status()
-    if response.text.lstrip().startswith("<"):
-        raise FirmsError("FIRMS answered with a page, not a CSV")
+    root = AREA_API_BASE.rsplit("/area", 1)[0]
+    url = f"{root}/data_availability/csv/{remember(map_key)}/{source}"
+    with redacting(map_key):
+        response = await _get(client, url, retry)
+        if response.status_code in (400, 401, 403):
+            raise FirmsError(response.text.strip() or f"HTTP {response.status_code}")
+        response.raise_for_status()
+        if response.text.lstrip().startswith("<"):
+            raise FirmsError("FIRMS answered with a page, not a CSV")
     return list(csv.DictReader(io.StringIO(response.text)))
 
 

@@ -44,6 +44,7 @@ from firms_client.cells import (
 from firms_client.check import check_text
 from firms_client.client import (
     ENV_DATA_DIR,
+    ENV_DATA_DIR_COMMON,
     ENV_DATA_ROOT,
     ENV_MAP_KEY,
     area_error,
@@ -61,6 +62,7 @@ from firms_client.events import FireEvent, cluster, distance_m
 from firms_client.export import CSV_COLUMNS, to_csv, to_geojson
 from firms_client.hotspots import (
     ACTIVE_VOLCANO,
+    LOCAL_TZ,
     OFFSHORE,
     STATIC_LAND_SOURCE,
     VEGETATION_FIRE,
@@ -68,8 +70,10 @@ from firms_client.hotspots import (
     CsvReading,
     FrpTotal,
     Hotspot,
+    acquired_at,
     confidence_level,
     is_hotspot_csv,
+    local_date,
     parse_csv,
     read_csv,
     select,
@@ -104,6 +108,7 @@ from firms_client.mask import (
     static_mask_from_archives,
 )
 from firms_client.note import Note, check_note, note_facts, note_text, write_note
+from firms_client.redaction import redact
 from firms_client.reliability import RELIABLE_FROM, Reliability, Seen, seen, trust
 from firms_client.retry import RetryPolicy
 from firms_client.service import (
@@ -126,6 +131,7 @@ from firms_client.sources import (
     VIIRS_SNPP,
     ArchiveProduct,
     BBox,
+    BoxLike,
     archive_filename,
     archive_product_of,
     archive_url,
@@ -149,9 +155,11 @@ __all__ = [
     "ATTRIBUTION",
     "CSV_COLUMNS",
     "ENV_DATA_DIR",
+    "ENV_DATA_DIR_COMMON",
     "ENV_DATA_ROOT",
     "ENV_EXPORT_DIR",
     "ENV_MAP_KEY",
+    "LOCAL_TZ",
     "MAX_AREA_DAYS",
     "MODIS",
     "NRT_SOURCES",
@@ -167,6 +175,7 @@ __all__ = [
     "Anomaly",
     "ArchiveProduct",
     "BBox",
+    "BoxLike",
     "Bulletin",
     "BulletinError",
     "BurningRules",
@@ -195,6 +204,7 @@ __all__ = [
     "SyncReport",
     "WorldCover",
     "__version__",
+    "acquired_at",
     "anomaly",
     "answer_client",
     "archive_digest",
@@ -246,6 +256,7 @@ __all__ = [
     "land_kind",
     "last_archive_year",
     "latest_archive",
+    "local_date",
     "map_key_from_env",
     "map_key_status",
     "missing_days",
@@ -255,6 +266,7 @@ __all__ = [
     "parse_bbox",
     "parse_csv",
     "read_csv",
+    "redact",
     "require_map_key",
     "save_worldcover",
     "season_anomaly",

@@ -30,10 +30,11 @@ import os
 import sys
 from collections import Counter
 from collections.abc import Sequence
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import __version__
 from firms_client.anomaly import season_anomaly
@@ -50,8 +51,8 @@ from firms_client.export import to_csv, to_geojson
 from firms_client.hotspots import Hotspot, select, within
 from firms_client.init import init
 from firms_client.mask import fetch_static_mask
+from firms_client.redaction import redact
 from firms_client.reliability import Reliability, seen, trust
-from firms_client.retry import RetryPolicy
 from firms_client.service import (
     data_availability,
     latest_archive,
@@ -84,7 +85,10 @@ def _bbox(text: str) -> BBox:
         west, south, east, north = (float(part) for part in text.split(","))
     except ValueError:
         raise argparse.ArgumentTypeError("expected west,south,east,north") from None
-    return west, south, east, north
+    try:
+        return BBox.of(west, south, east, north)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(str(error)) from None
 
 
 def _years(text: str) -> range:
@@ -245,6 +249,7 @@ async def _anomaly(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
         product=_PRODUCTS[args.product],
         first_year=args.first_year,
         retry=RetryPolicy(),
+        today=date.today(),
     )
     if args.fmt == "json":
         return json.dumps(found.as_dict(), indent=2) + "\n"
@@ -265,6 +270,7 @@ async def _sync(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
         worldcover=args.worldcover,
         directory=args.dir,
         retry=RetryPolicy(),
+        now=datetime.now(UTC),
     )
     lines = [f"data directory: {report.directory}"]
     for slug, years in report.archives.items():
@@ -274,14 +280,18 @@ async def _sync(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     if report.mask:
         lines.append(f"static mask: {report.mask_cells} static cells, {report.mask}")
     if report.worldcover:
-        lines.append(f"WorldCover: {len(report.worldcover)} files over {report.worldcover_bbox}")
+        lines.append(
+            f"WorldCover: {len(report.worldcover)} files over {tuple(report.worldcover_bbox or ())}"
+        )
     return "\n".join(lines) + "\n"
 
 
 async def _trust(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     mask = None
     if args.country:
-        mask = await fetch_static_mask(client, args.country, retry=RetryPolicy())
+        mask = await fetch_static_mask(
+            client, args.country, retry=RetryPolicy(), today=date.today()
+        )
 
     def place() -> Reliability:
         if args.no_land:
@@ -373,7 +383,7 @@ async def _cells(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     mask = None
     if args.mask:
         mask = await fetch_static_mask(
-            client, args.country, directory=args.dir, retry=RetryPolicy()
+            client, args.country, directory=args.dir, retry=RetryPolicy(), today=date.today()
         )
     grid = LaeaGrid(size_m=args.size_m)
 
@@ -408,7 +418,7 @@ async def _cells(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
 async def _status(args: argparse.Namespace, client: httpx.AsyncClient) -> str:
     retry = RetryPolicy()
     latest = {
-        p.slug: await latest_archive(client, p, args.country, retry=retry)
+        p.slug: await latest_archive(client, p, args.country, retry=retry, today=date.today())
         for p in _PRODUCTS.values()
     }
     missing = await missing_days(client, retry=retry)
@@ -472,7 +482,7 @@ async def _rows(args: argparse.Namespace, client: httpx.AsyncClient) -> list[Hot
         )
     if args.mask:
         print(f"firms: static-source mask of {args.mask}…", file=sys.stderr)
-        mask = await fetch_static_mask(client, args.mask, retry=retry)
+        mask = await fetch_static_mask(client, args.mask, retry=retry, today=date.today())
         rows = mask.label(rows)
     return rows
 
@@ -505,7 +515,7 @@ def main(
         sys.stdout.write(str(failed))
         return 1
     except (UsageError, FirmsError, ValueError, httpx.HTTPError) as error:
-        print(f"firms: {error}", file=sys.stderr)
+        print(f"firms: {redact(str(error), getattr(args, 'key', None))}", file=sys.stderr)
         return 1
     try:
         sys.stdout.write(text)

@@ -36,12 +36,13 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client.client import default_directory, download_archive
 from firms_client.errors import FirmsError
 from firms_client.landcover import WORLDCOVER_DIR, WORLDCOVER_URL, WorldCover
-from firms_client.retry import RetryableStatusError, RetryPolicy, retryable, with_retries
-from firms_client.sources import VIIRS_SNPP, ArchiveProduct, BBox, archive_filename
+from firms_client.retry import RetryableStatusError, retryable, with_retries
+from firms_client.sources import VIIRS_SNPP, ArchiveProduct, BoxLike, archive_filename
 
 _CHUNK = 1 << 20
 #: The side of a WorldCover tile, degrees.
@@ -68,7 +69,7 @@ class InitReport:
         return {**asdict(self), "ok": self.ok}
 
 
-def worldcover_tiles(bbox: BBox, *, year: int = 2021) -> list[str]:
+def worldcover_tiles(bbox: BoxLike, *, year: int = 2021) -> list[str]:
     """The bucket URLs of the WorldCover tiles that touch ``bbox`` (west, south, east, north)."""
     west, south, east, north = bbox
     land = WorldCover(year=year)
@@ -135,7 +136,7 @@ async def init(
     *,
     country: str,
     years: Iterable[int],
-    bbox: BBox | None = None,
+    bbox: BoxLike | None = None,
     products: tuple[ArchiveProduct, ...] = (VIIRS_SNPP,),
     client: httpx.AsyncClient | None = None,
     retry: RetryPolicy | None = None,

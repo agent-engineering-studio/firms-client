@@ -135,7 +135,6 @@ def test_archive_years_from_a_first_year(product: firms.ArchiveProduct, lo: int,
 @pytest.mark.parametrize("today", [date(2026, 1, 1), date(2026, 11, 28), date(2024, 12, 31)])
 def test_last_archive_year(today: date) -> None:
     assert firms.last_archive_year(today) == limen.last_year(today)
-    assert firms.last_archive_year() == date.today().year - 1
 
 
 def test_static_mask_name() -> None:

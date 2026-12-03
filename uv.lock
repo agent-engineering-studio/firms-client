@@ -786,6 +786,7 @@ version = "0.12.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
+    { name = "limen-common", extra = ["http"] },
 ]
 
 [package.optional-dependencies]
@@ -821,6 +822,7 @@ examples = [
 requires-dist = [
     { name = "anthropic", marker = "extra == 'claude'", specifier = ">=2.4,<3" },
     { name = "httpx", specifier = ">=0.27" },
+    { name = "limen-common", extras = ["http"], specifier = ">=0.1.1,<0.2" },
     { name = "rasterio", marker = "extra == 'landcover'", specifier = ">=1.4" },
 ]
 provides-extras = ["claude", "landcover"]
@@ -1640,6 +1642,20 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/c1/ea/7421d9e6db894cd6cd788b604b3394a163ded6b942052b6f96c23ccf08e1/librt-0.16.0-cp315-cp315t-win32.whl", hash = "sha256:375bfe6b572a8f6cfc398709356046173bf27e64c4c5edaf5f7062f051fb4bf9", size = 104355, upload-time = "2026-09-29T00:55:04.533Z" },
     { url = "https://files.pythonhosted.org/packages/85/6d/7c31a506eb847bc58aeb2402d58e17605e821f68ab5df5e66fe274a6df41/librt-0.16.0-cp315-cp315t-win_amd64.whl", hash = "sha256:bd3150023d3dc2bc70f3784e59ffa1140d56ddba3d8125b3d6f9f85221279bfc", size = 126134, upload-time = "2026-09-29T00:55:06.017Z" },
     { url = "https://files.pythonhosted.org/packages/36/69/7a5d10ac409c4da0355e054a14371871da9b5557fcc42772cd00181c6cce/librt-0.16.0-cp315-cp315t-win_arm64.whl", hash = "sha256:8ceafb70f2a4f0826f11031942e59c0728fd98da112dc346d4352bde1e486866", size = 116391, upload-time = "2026-09-29T00:55:07.484Z" },
+]
+
+[[package]]
+name = "limen-common"
+version = "0.1.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/71/1d/af5160b3505dff66bb9709aab2b9e61badc1d66a6c466cabd9cd94c54265/limen_common-0.1.1.tar.gz", hash = "sha256:446623e28bdf1cc6c3637501b3cbd3c02f9a5d71396f8d58ab83cf42fdb73306", size = 39171, upload-time = "2026-12-02T18:04:48.541Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ca/eb/082588538b9ffb9c999df2ab1460958a254de0bc3b82b1c211d1969a8f8c/limen_common-0.1.1-py3-none-any.whl", hash = "sha256:7240e8c0da7e58183aa4c342f84e95a27d9f9912e2951479dd2234676f1c10c1", size = 43455, upload-time = "2026-12-02T18:04:47.353Z" },
+]
+
+[package.optional-dependencies]
+http = [
+    { name = "httpx" },
 ]
 
 [[package]]

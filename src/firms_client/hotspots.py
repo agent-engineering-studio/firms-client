@@ -26,6 +26,12 @@ Taranto, with 3,308 fire-days. Crop-residue burning is ``0`` too: it is a
 real vegetation fire, and only land cover can set it apart.
 
 FIRMS is presence-only: no hotspot does not mean nothing burnt.
+
+**Dates are UTC.** ``acq_date`` and ``acq_time`` are the overpass in UTC, as
+FIRMS writes them, and stay so. A fire report in Italy dates by the local
+day: a night overpass at 23:30 UTC on 31 July is already 1 August in Rome
+(01:30 CEST). :attr:`Hotspot.acq_date_local` and :func:`local_date` give that
+day (Europe/Rome by default, through :mod:`zoneinfo`), next to ``acq_date``.
 """
 
 from __future__ import annotations
@@ -34,13 +40,18 @@ import csv
 import io
 from collections.abc import Iterable
 from dataclasses import dataclass
-from datetime import date
-from typing import TYPE_CHECKING, Literal
+from datetime import UTC, date, datetime, time
+from typing import TYPE_CHECKING, Final, Literal
+from zoneinfo import ZoneInfo
 
 if TYPE_CHECKING:
     from firms_client.mask import StaticMask
+    from firms_client.sources import BoxLike
 
 ConfidenceLevel = Literal["low", "nominal", "high"]
+
+#: The time zone of the local date unless told otherwise: Italy's.
+LOCAL_TZ: Final = "Europe/Rome"
 
 VEGETATION_FIRE = 0
 ACTIVE_VOLCANO = 1
@@ -86,6 +97,19 @@ class Hotspot:
     version: str | None = None
 
     @property
+    def acquired_at(self) -> datetime:
+        """The overpass as an aware UTC datetime: ``acq_date`` at ``acq_time``."""
+        return acquired_at(self.acq_date, self.acq_time)
+
+    @property
+    def acq_date_local(self) -> date:
+        """The day of the overpass in Italy (Europe/Rome); ``acq_date`` is the UTC day.
+
+        :func:`local_date` for another time zone.
+        """
+        return local_date(self.acq_date, self.acq_time)
+
+    @property
     def is_vegetation_fire(self) -> bool | None:
         """``type == 0``; ``None`` when the row does not say."""
         return None if self.detection_type is None else self.detection_type == VEGETATION_FIRE
@@ -127,6 +151,27 @@ def parse_csv(text: str) -> list[Hotspot]:
             )
         )
     return out
+
+
+def acquired_at(acq_date: date, acq_time: int) -> datetime:
+    """The UTC instant of a detection, from FIRMS's ``acq_date`` and ``acq_time`` (``HHMM``)."""
+    if not 0 <= acq_time <= 2359 or acq_time % 100 > 59:
+        raise ValueError(f"acq_time is HHMM, 0 to 2359, got {acq_time}")
+    return datetime.combine(acq_date, time(acq_time // 100, acq_time % 100), tzinfo=UTC)
+
+
+def local_date(acq_date: date, acq_time: int, tz: str = LOCAL_TZ) -> date:
+    """The local day of a detection: its UTC ``acq_date`` and ``acq_time`` in ``tz``.
+
+    ``tz`` is an IANA name (default :data:`LOCAL_TZ`, Europe/Rome). In Rome
+    the day changes for overpasses from 22:00 UTC in summer (CEST, UTC+2) and
+    from 23:00 UTC in winter (CET, UTC+1). Measured on the Italian VIIRS S-NPP
+    archives 2012-2025: the night passes fall from 23:00 to 02:59 UTC, and the
+    10,012 detections of 23:xx UTC (2.9 % of 342,236; 4,855 of the 208,897
+    kept by :func:`select`, 2.3 %) are dated the next day in Rome. None of
+    the 5,076 MODIS detections of 2025 is (its evening passes end by 21:00 UTC).
+    """
+    return acquired_at(acq_date, acq_time).astimezone(ZoneInfo(tz)).date()
 
 
 def is_hotspot_csv(text: str) -> bool:
@@ -265,9 +310,7 @@ def read_csv(
     return CsvReading(hotspots=kept, rows=rows, malformed=rows - len(parsed))
 
 
-def within(
-    hotspots: Iterable[Hotspot], bbox: tuple[float, float, float, float] | None
-) -> list[Hotspot]:
+def within(hotspots: Iterable[Hotspot], bbox: BoxLike | None) -> list[Hotspot]:
     """The hotspots inside ``bbox`` ``(west, south, east, north)``, edges included.
 
     All of them when ``bbox`` is ``None``. Use it to look at one region of a

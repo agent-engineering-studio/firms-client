@@ -29,11 +29,11 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import (
     VIIRS_SNPP,
     Hotspot,
-    RetryPolicy,
     default_directory,
     fetch_archive,
     missing_days,

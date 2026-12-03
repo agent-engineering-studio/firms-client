@@ -6,6 +6,105 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+The library reads no clock, keeps the MAP_KEY out of every message, and
+stands on [limen-common](https://github.com/agent-engineering-studio/limen-common)
+for its retry policy, data folder, box and reliability. ([#49], [#50])
+
+### Added
+
+- `Hotspot.acq_date_local`: the day of the overpass in Italy (Europe/Rome,
+  through `zoneinfo`), next to `acq_date`, which stays the UTC day FIRMS
+  writes. `local_date(acq_date, acq_time, tz=LOCAL_TZ)` for another zone,
+  `acquired_at(acq_date, acq_time)` and `Hotspot.acquired_at` for the aware
+  UTC instant. On the Italian VIIRS S-NPP archives 2012-2025 the night
+  passes fall from 23:00 to 02:59 UTC; the 10,012 detections of 23:xx UTC
+  (2.9 % of 342,236; 4,855 of the 208,897 fires `select()` keeps, 2.3 %) are
+  dated the next day in Rome. None of the 5,076 MODIS detections of 2025 is.
+  ([#49])
+- `firms_client.redaction`: `redact(text, *keys)` (also `firms_client.redact`),
+  `scrub(error, *keys)`, `redacting(*keys)` and `RedactingFilter`. The key is
+  replaced by `***` where a FIRMS URL carries it (after `area/csv/` and
+  `data_availability/csv/`, the `MAP_KEY=` parameter), and wherever a key
+  this library has sent appears (from 8 characters up, kept in memory only,
+  so a proxy URL loses it too). ([#49])
+- `Reliability.common()`: the answer of `trust()` as a
+  `limen_common.Reliability`, the same score and reasons, not measured when
+  the score is `None`. Its `level` reads the shared cut-offs (fair from 0.4,
+  good from 0.7): the mixed land part (0.3) and built-up ground (0.2) are
+  `poor`, a clear place (1.0) `good`. `reliable` keeps `RELIABLE_FROM` (0.5).
+  ([#50])
+- `FIRMS_CLIENT_DATA_DIR` (`ENV_DATA_DIR_COMMON`): the name every Limen
+  library reads for its own folder. `BoxLike`: a `BBox` or a plain 4-tuple,
+  what every function taking a box accepts. ([#50])
+- Tests: no call in `src/` reads the clock (`date.today()`, `datetime.now()`,
+  `time.time()` and the like; the CLI excepted); a failing request
+  (connection refused, HTTP 400, 500, an error page echoing the URL) leaves
+  no key in the exception, its chain, its request's URL, its traceback, the
+  `httpx` log lines or the CLI's message.
+
+### Changed
+
+- **Nothing in the library reads the clock** ([#49]). A default that meant
+  "last year" now needs the day it is said on, as a keyword-only `today`
+  (`now` for `sync`), else `ValueError` saying so; passing `last_year` (or
+  `until`) still needs neither:
+  - `last_archive_year(today)`: `today` is required (it was optional);
+  - `fetch_static_mask(..., today=None)`, `season_anomaly(..., today=None)`
+    (the series still ends at `year` if that is later), `latest_archive(...,
+    until=None, today=None)`;
+  - `answers.fire_history`, `answers.season_digest`, and `answers.area_digest`
+    and `answers.trust_at` when given `mask_country`. `fires_in_area`,
+    `event_facts`, `archive_digest` and `export_geojson` need no date and
+    are unchanged;
+  - `sync(..., now=None)`: the archives up to the year before `now`, and
+    `sync.json`'s `synced` is `now` (ISO 8601), or `null` when not given
+    (it was the clock, and the field was a `str`).
+  The `firms` command line reads the clock and passes it, so its commands
+  behave as before; so does the demo API.
+- **The MAP_KEY never leaves in a message** ([#49]). The errors of
+  `fetch_area` (and `fetch_area_range`), `map_key_status` and
+  `data_availability` are the same exceptions, with `***` in place of the
+  key in their text and in their request's URL (the `httpx.Request` is
+  changed in place). Importing `firms_client` adds a `RedactingFilter` to
+  the `httpx` logger, whose INFO line for each request carried the area
+  URL, key included. `firms` prints its errors through `redact()`.
+- The library depends on `limen-common[http]>=0.1.1,<0.2` (its only
+  dependency is `httpx`, already the core's). `make test-core` passes with
+  it as a core dependency. ([#50])
+- Retries are `limen_common.http.RetryPolicy` ([#50]), still opt-in and
+  applied by the same loop to every fetch, streamed downloads included.
+  Same statuses retried (429, 500, 502, 503, 504) and transport errors, same
+  backoff (from 1 s, doubling, at most 30 s), same `Retry-After` in seconds.
+  **The default is 3 retries, so 4 tries** (0.12: `attempts=3`, 3 tries):
+  `retry=RetryPolicy()` waits at most 1 + 2 + 4 = 7 s before its last try
+  instead of 3 s. Every `retry=` takes any `limen_common.http.RetryPolicy`.
+- The data directory follows `limen_common.data_dir` ([#50]):
+  `FIRMS_CLIENT_DATA_DIR` first, then `FIRMS_DATA_DIR` (as before), then
+  `$DATA_ROOT/firms-client` (as before), each from the environment or the
+  `.env`; the fallback stays `~/.cache/firms-client` (or
+  `$XDG_CACHE_HOME`), not limen-common's `./data/firms-client`, so a folder
+  filled before keeps being read. **Precedence**: when both are set,
+  `FIRMS_CLIENT_DATA_DIR` wins over `FIRMS_DATA_DIR`; nothing else moves.
+  A removed current directory no longer breaks the `.env` lookup.
+- `BBox` is `limen_common.BBox` ([#50]), a named tuple (`west`, `south`,
+  `east`, `north`) equal to the plain tuple, so JSON and comparisons are
+  unchanged. Functions take a `BBox` or a 4-tuple; `parse_bbox`,
+  `FireEvent.bbox` and the box of a note return a `BBox`. The CLI's
+  `--bbox` is checked by `BBox.of`: a box upside down (west > east, south >
+  north) or out of range is now refused at once.
+
+### Deprecated
+
+- `firms_client.RetryPolicy` (and `firms_client.retry.RetryPolicy`): it is
+  now `limen_common.http.RetryPolicy` under its old name, with a
+  `DeprecationWarning`; it still takes `attempts=` (tries in all, mapped to
+  `retries = attempts - 1`), `transport_errors=False` (honoured) and
+  `.delay(attempt, retry_after)`. It goes in 0.14: use
+  `limen_common.http.RetryPolicy(retries=...)`. ([#50])
+
+[#49]: https://github.com/agent-engineering-studio/firms-client/issues/49
+[#50]: https://github.com/agent-engineering-studio/firms-client/issues/50
+
 ## [0.12.0] - 2026-11-29
 
 The library handles data only: a tool server for assistants lives in another

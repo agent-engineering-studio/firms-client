@@ -11,6 +11,7 @@ import pytest
 
 from firms_client import (
     ENV_DATA_DIR,
+    ENV_DATA_DIR_COMMON,
     VIIRS_SNPP,
     FirmsError,
     default_directory,
@@ -120,7 +121,19 @@ def test_failures_leave_nothing_on_disk(data_dir: Path) -> None:
 
 def test_default_directory(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     assert default_directory() == tmp_path
+    monkeypatch.setenv("DATA_ROOT", "/srv/data")
+    assert default_directory() == tmp_path  # FIRMS_DATA_DIR before DATA_ROOT, as in 0.12
+    monkeypatch.setenv(ENV_DATA_DIR_COMMON, "/srv/firms")
+    assert ENV_DATA_DIR_COMMON == "FIRMS_CLIENT_DATA_DIR"
+    assert default_directory() == Path("/srv/firms")  # the shared name first
+    monkeypatch.delenv(ENV_DATA_DIR_COMMON)
     monkeypatch.delenv(ENV_DATA_DIR)
+    assert default_directory() == Path("/srv/data/firms-client")
+    monkeypatch.delenv("DATA_ROOT")
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / ".env").write_text("FIRMS_CLIENT_DATA_DIR=~/firms\n")
+    assert default_directory() == Path("~/firms").expanduser()
+    (tmp_path / ".env").unlink()
     monkeypatch.setenv("XDG_CACHE_HOME", "/srv/cache")
     assert default_directory() == Path("/srv/cache/firms-client")
     monkeypatch.delenv("XDG_CACHE_HOME")

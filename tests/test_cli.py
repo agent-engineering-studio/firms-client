@@ -313,3 +313,9 @@ def test_init_fails_when_a_file_fails(capsys: pytest.CaptureFixture[str]) -> Non
     assert "failed viirs-snpp_2024_Italy.csv" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         main(["init", "Italy", "--years", "twenty"], transport=broken)
+
+
+def test_a_bbox_upside_down_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["area", "--key", "KEY", "--bbox", "19,36,6,47.6"], transport=TRANSPORT)
+    assert "west <= east" in capsys.readouterr().err

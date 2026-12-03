@@ -101,7 +101,7 @@ FIRMS_MAP_KEY=… firms area --bbox 6,36,19,47.6 --days 2 --mask Italy --fires</
 <pre><code><span class="k">from</span> firms_client <span class="k">import</span> ANSWER_RULES, answer_client, fire_history
 
 <span class="k">async with</span> answer_client() <span class="k">as</span> client:
-    history = <span class="k">await</span> fire_history(client, <span class="s">"Italy"</span>, bbox=[12.4, 37.5, 15.7, 38.4])</code></pre>
+    history = <span class="k">await</span> fire_history(client, <span class="s">"Italy"</span>, bbox=[12.4, 37.5, 15.7, 38.4], today=date.today())</code></pre>
     <p>Each function of <code>firms_client.answers</code> is one tool for a tool server built elsewhere, and <code>ANSWER_RULES</code> its instructions. They answer with digests and facts computed by firms-client, never raw rows.</p>
 
     <h3>Or the last days, with a MAP_KEY</h3>
@@ -112,7 +112,7 @@ FIRMS_MAP_KEY=… firms area --bbox 6,36,19,47.6 --days 2 --mask Italy --fires</
 ITALY = (6.0, 36.0, 19.0, 47.6)  <span class="c"># west, south, east, north</span>
 
 rows = <span class="k">await</span> fetch_area(client, MAP_KEY, <span class="s">"VIIRS_SNPP_NRT"</span>, ITALY, days=3)
-mask = <span class="k">await</span> fetch_static_mask(client, <span class="s">"Italy"</span>)  <span class="c"># area rows have no type: learn it from the archives</span>
+mask = <span class="k">await</span> fetch_static_mask(client, <span class="s">"Italy"</span>, today=date.today())  <span class="c"># area rows have no type: learn it from the archives</span>
 fires = select(mask.label(rows), min_frp_mw=1.0)</code></pre>
   </section>
 
@@ -190,9 +190,9 @@ fires = select(mask.label(rows), min_frp_mw=1.0)</code></pre>
           <tr><td><code>fetch_area_range(client, map_key, source, bbox, start, end)</code></td><td>async</td><td>any date range, in 5-day requests</td></tr>
           <tr><td><code>cluster(hotspots, *, radius_m, gap_days)</code></td><td>pure</td><td>hotspots → <code>FireEvent</code>s, largest first</td></tr>
           <tr><td><code>summarize(hotspots)</code></td><td>pure</td><td>a JSON digest of a few KB, for people and LLMs</td></tr>
-          <tr><td><code>fetch_static_mask(client, country)</code>, <code>mask.label(rows)</code></td><td>async / pure</td><td>the type of static sources, for rows that have none</td></tr>
-          <tr><td><code>season_anomaly(client, country, year, *, month, bbox)</code></td><td>async</td><td>a year or month against the other archive years</td></tr>
-          <tr><td><code>RetryPolicy()</code>, <code>retry=</code></td><td>type</td><td>opt-in retries for 429, 5xx and dropped connections</td></tr>
+          <tr><td><code>fetch_static_mask(client, country, *, today)</code>, <code>mask.label(rows)</code></td><td>async / pure</td><td>the type of static sources, for rows that have none</td></tr>
+          <tr><td><code>season_anomaly(client, country, year, *, month, bbox, today)</code></td><td>async</td><td>a year or month against the other archive years</td></tr>
+          <tr><td><code>limen_common.http.RetryPolicy()</code>, <code>retry=</code></td><td>type</td><td>opt-in retries for 429, 5xx and dropped connections, shared by the Limen libraries</td></tr>
           <tr><td><code>FirmsError</code></td><td>exception</td><td>FIRMS answered, but not with a hotspot CSV</td></tr>
         </tbody>
       </table>

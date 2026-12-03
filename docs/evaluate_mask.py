@@ -16,10 +16,10 @@ from dataclasses import replace
 from pathlib import Path
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import (
     VIIRS_SNPP,
-    RetryPolicy,
     build_static_mask,
     cluster,
     fetch_archive,

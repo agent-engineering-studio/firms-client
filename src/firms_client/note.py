@@ -41,7 +41,7 @@ from typing import TYPE_CHECKING, Any, Final, Literal
 from firms_client import facts as answers
 from firms_client.check import check_text, numbers
 from firms_client.hotspots import Hotspot
-from firms_client.sources import BBox
+from firms_client.sources import BBox, BoxLike
 
 if TYPE_CHECKING:
     from firms_client.landcover import LandCover
@@ -49,7 +49,7 @@ if TYPE_CHECKING:
     from firms_client.service import MissingDays
 
 Lang = Literal["en", "it"]
-Area = BBox | Sequence[tuple[float, float]]
+Area = BoxLike | Sequence[tuple[float, float]]
 
 NO_DATA_DAY: Final = (
     "On a day the satellite had no data in FIRMS, no detection says nothing: "
@@ -94,12 +94,12 @@ compute new ones. Do not guess a cause, the wind, people at risk or damage.
 def _box_and_ring(area: Area) -> tuple[BBox, list[tuple[float, float]] | None]:
     if len(area) == 4 and all(isinstance(c, int | float) for c in area):
         west, south, east, north = (float(c) for c in area)  # type: ignore[arg-type]
-        return (west, south, east, north), None
+        return BBox(west, south, east, north), None
     ring = [(float(p[0]), float(p[1])) for p in area]  # type: ignore[index]
     if len(ring) < 3:
         raise ValueError("a polygon needs at least three (longitude, latitude) pairs")
     lons, lats = [p[0] for p in ring], [p[1] for p in ring]
-    return (min(lons), min(lats), max(lons), max(lats)), ring
+    return BBox(min(lons), min(lats), max(lons), max(lats)), ring
 
 
 def _inside(lon: float, lat: float, ring: Sequence[tuple[float, float]]) -> bool:
