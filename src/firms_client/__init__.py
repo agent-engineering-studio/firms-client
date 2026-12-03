@@ -78,6 +78,7 @@ from firms_client.hotspots import (
 )
 from firms_client.init import (
     InitReport,
+    download_worldcover,
     download_worldcover_tile,
     init,
     worldcover_path,
@@ -90,6 +91,7 @@ from firms_client.landcover import (
     BurningVerdict,
     WorldCover,
     classify_burning,
+    classify_burning_async,
     event_land_cover,
     land_kind,
     save_worldcover,
@@ -144,6 +146,15 @@ from firms_client.static_model import (
 )
 from firms_client.summary import ATTRIBUTION, TYPE_NAMES, summarize
 from firms_client.sync import SyncReport, sync
+from firms_client.training import (
+    TRAINING_COLUMNS,
+    TrainingBalance,
+    build_training_set,
+    day_observed,
+    footprint,
+    grid_cells,
+    write_training_csv,
+)
 
 __version__ = version("firms-client")
 
@@ -167,6 +178,7 @@ __all__ = [
     "SP_SOURCES",
     "STATIC_FEATURES",
     "STATIC_LAND_SOURCE",
+    "TRAINING_COLUMNS",
     "TYPE_NAMES",
     "VEGETATION_FIRE",
     "VIIRS_SNPP",
@@ -203,6 +215,7 @@ __all__ = [
     "StaticMask",
     "StaticModel",
     "SyncReport",
+    "TrainingBalance",
     "WorldCover",
     "__version__",
     "anomaly",
@@ -218,6 +231,7 @@ __all__ = [
     "area_url",
     "area_windows",
     "build_static_mask",
+    "build_training_set",
     "bulletin_facts",
     "cell_stats",
     "check_answer",
@@ -226,13 +240,16 @@ __all__ = [
     "check_note",
     "check_text",
     "classify_burning",
+    "classify_burning_async",
     "cluster",
     "confidence_level",
     "data_availability",
+    "day_observed",
     "default_directory",
     "detection_odds",
     "distance_m",
     "download_archive",
+    "download_worldcover",
     "download_worldcover_tile",
     "draft_bulletin",
     "env_file_value",
@@ -248,6 +265,8 @@ __all__ = [
     "fetch_static_mask",
     "fire_history",
     "fires_in_area",
+    "footprint",
+    "grid_cells",
     "init",
     "is_hotspot_csv",
     "is_map_key",
@@ -286,4 +305,5 @@ __all__ = [
     "worldcover_path",
     "worldcover_tiles",
     "write_note",
+    "write_training_csv",
 ]

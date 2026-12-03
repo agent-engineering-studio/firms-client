@@ -613,6 +613,99 @@ filter, the top of the list would be your country's steelworks.
 
 From a shell: `firms cells Italy 2024 2025 --mask --land > cells.csv`.
 
+### A training set for a fire-risk model
+
+`build_training_set` gives one row per grid cell per day: `cell_id`, `lat`,
+`lon`, `date`, `fire` (1 or 0), `detections`, `frp_mw_sum`, `observed`, and
+the `classify_burning` kind of the fire when a land cover is given. It
+builds the table and trains nothing.
+
+```python
+from datetime import date
+from firms_client import (
+    LaeaGrid,
+    build_training_set,
+    footprint,
+    missing_days,
+    select,
+    write_training_csv,
+)
+
+rows = []
+for year in range(2012, 2026):
+    rows += await fetch_archive(client, VIIRS_SNPP, year, "Italy") or []
+grid = LaeaGrid(size_m=10_000)  # 10 km cells of the EEA grid: 10kmE455N138
+table = build_training_set(
+    select(rows, vegetation_only=False),
+    grid=grid,
+    start=date(2012, 1, 1),
+    end=date(2025, 12, 31),
+    cells=footprint(rows, grid),  # or bbox=(w, s, e, n)
+    mask=await fetch_static_mask(client, "Italy"),  # steelworks and flares out
+    missing=await missing_days(client),  # the days FIRMS has no data
+)
+with open("train.csv", "w", newline="") as out:
+    balance = write_training_csv(table, out)  # streamed: no pandas needed
+print(balance.describe())
+```
+
+**The presence-only trap.** FIRMS lists the fires it saw, never the places
+it looked at. A day with no data is not a day with no fire, so a cell-day is
+`observed` only when the day is in the product's record (VIIRS S-NPP from 20
+January 2012), FIRMS's missing-data table does not list it, and the
+satellite passes over that latitude every day (VIIRS everywhere, MODIS from
+32.2°). Otherwise `observed` is `False` and `fire`, `detections` and
+`frp_mw_sum` are empty, never 0. **Clouds are not known**: FIRMS publishes no
+cloud mask, so an observed day under cloud reads as `fire = 0`; and small
+fires are often missed (`seen()`). Treat `0` as "no fire FIRMS could
+detect".
+
+Italy, 2012-2025, 10 km cells (`docs/training_set_italy.py`, 3.5 minutes on
+a laptop): 2,932 cells (the archive's footprint) × 5,114 days = 14,994,248
+rows, 151 MB gzipped. Fire 106,420 (0.71 %), no fire 14,729,500 (98.2 %),
+not observed 158,328 (1.06 %: 19 days before the first VIIRS day and 35
+days with no S-NPP data). No detection of the archive falls on a day the
+missing-data table lists.
+
+From a shell: `firms training-set Italy 2012 2025 --size-km 10 --mask --out train.csv`.
+
+**Joining weather and vegetation is yours.** The table has the cell centre
+and the day, which is all a join needs. A recipe with pandas and xarray
+(not dependencies of this library):
+
+```python
+import pandas as pd
+import xarray as xr
+
+train = pd.read_csv("train.csv", parse_dates=["date"])
+train = train[train.observed]  # or keep them, and model the missing days
+
+# ERA5 daily (Copernicus CDS: 2 m temperature, precipitation, wind, ...),
+# nearest grid point to each cell centre, same day.
+era5 = xr.open_dataset("era5_daily_italy.nc")
+at = era5.sel(
+    latitude=xr.DataArray(train.lat.to_numpy(), dims="row"),
+    longitude=xr.DataArray(train.lon.to_numpy(), dims="row"),
+    time=xr.DataArray(train.date.to_numpy(), dims="row"),
+    method="nearest",
+)
+train = train.assign(**{name: at[name].to_numpy() for name in ("t2m", "tp")})
+
+# NDVI (MODIS MOD13A2, 16-day composites): your mean per cell_id, then the
+# last composite *before* the day; one after it sees the burn scar.
+ndvi = pd.read_csv("ndvi_cells.csv", parse_dates=["date"])  # cell_id, date, ndvi
+train = pd.merge_asof(
+    train.sort_values("date"),
+    ndvi.sort_values("date"),
+    on="date",
+    by="cell_id",
+    direction="backward",
+)
+```
+
+Split by year, not at random: neighbouring days of one fire are not
+independent samples.
+
 ### A monthly chart
 
 With `pip install matplotlib`:
@@ -817,8 +910,8 @@ with WorldCover() as land:
 The thresholds are in `BurningRules`. It is a heuristic that says what the
 map says under the pixels, not a validated classifier.
 
-On Italy 2025 ([`docs/landcover_italy.py`](./docs/landcover_italy.py), 129 s
-for 400 events read from the bucket):
+On Italy 2025 ([`docs/landcover_italy.py`](./docs/landcover_italy.py), 400
+events: 2 s on the downloaded tiles, 36-42 s from the bucket, see below):
 
 | VIIRS events, Italy 2025 | wildfire | mixed | crop burning | cropland fire | other |
 |---|---:|---:|---:|---:|---:|
@@ -833,7 +926,48 @@ with the static-source mask, which catches it.
 
 Reading from the bucket costs about half a second per new 1024-pixel
 block: fine for alerts, slow for a country's whole year. For bulk work,
-copy the tiles you need and pass their directory: `WorldCover(source="…")`.
+download the whole tiles once and read them from disk:
+
+```python
+from firms_client import WorldCover, classify_burning_async, download_worldcover
+
+report = await download_worldcover((6, 35, 19, 48))  # Italy: 23 tiles, 1.3 GB, once
+report.downloaded, report.skipped, report.missing, report.failed  # missing: open sea, not an error
+with WorldCover.synced() as land:  # the tiles there, else the bucket; or WorldCover(source=…)
+    verdict = await classify_burning_async(event, land)  # in a thread: the loop is not blocked
+```
+
+The tiles go under `worldcover/` in the data directory, streamed to `.part`
+and renamed when whole; a tile already there is not asked again, so a
+second run costs one request per sea tile (two over Italy, 1 s). No
+`rasterio` is needed to download them. `classify_burning_async` runs
+`classify_burning` in a worker thread; calls may be gathered on one
+`WorldCover`, which reads one at a time (a GDAL dataset is not safe across
+threads), so they free the loop but do not run faster.
+
+Measured on 2026-12-03 (macOS, 16 cores, 16 GB; the 400 events
+of `docs/landcover_italy.py`, Italy 2025; each line a fresh process):
+
+| | from the bucket | from the downloaded tiles |
+|---|---:|---:|
+| download of the 23 Italian tiles (1.3 GB) | – | 232 s, once |
+| 400 events, `sample=10`, `radius_m=190` (the default) | 36-42 s (3 runs) | 1.6-2.9 s (5 runs) |
+| `GDAL_CACHEMAX=16` (MB) | 40 s | 1.4-2.3 s (4 runs) |
+| `GDAL_CACHEMAX=1024` | 38 s | 1.6-2.4 s (4 runs) |
+| `sample=1` (one hotspot an event) | 37 s | 1.8 s |
+| the event's centre only, `radius_m=95` | 38 s | 1.8 s |
+
+The verdicts from the bucket and from the tiles are the same, all 400. The
+GDAL block cache makes no measurable difference, from 16 MB to 1 GB (the
+default is 5% of RAM): each event reads a window of about 40 by 40 pixels,
+and the events are sorted by place, so the blocks reused are few and
+recent. A faster mode buys little and changes verdicts:
+`sample=1` changes 26 of 400 (13 of the 100 largest; mostly `wildfire` to
+`mixed` and `mixed` to `crop_burning`), the centre alone at 95 m changes 63,
+for a few seconds saved from the bucket and about one locally. So there is no fast mode: the
+download is what pays. On an earlier day the same 400 events took 129 s
+from the bucket: its time depends on the connection, the local time does
+not.
 
 ### Answers as data, for an AI
 
@@ -1247,6 +1381,7 @@ All checked against the live service on 3 November 2026.
 | `draft_bulletin(facts, writer, *, language, retries)` → `Bulletin`, `check_grounding` | async / pure | an LLM draft, checked against the facts |
 | `ClaudeWriter(client=None, *, model="claude-opus-5-5", effort="medium")` | extra `[claude]` | a writer on the Anthropic API |
 | `classify_burning(event, land, rules)` → `BurningVerdict`, `event_land_cover`, `BurningRules` | pure | crop burning, wildfire or other, by land cover |
+| `classify_burning_async(event, land, rules)` → `BurningVerdict` | async | the same in a worker thread, for an event loop |
 | `WorldCover(source=…, year=2021)` | extra `[landcover]` | ESA WorldCover 10 m, read in place |
 | `to_geojson(hotspots)`, `to_csv(hotspots)` | pure | a GeoJSON `FeatureCollection`, a CSV of every field |
 | `select(hotspots, *, vegetation_only, min_confidence, min_confidence_pct, min_frp_mw)` | pure | keep what looks like a fire |
@@ -1256,6 +1391,7 @@ All checked against the live service on 3 November 2026.
 | `archive_url`, `archive_filename`, `area_url`, `area_windows`, `archive_years` | pure | URLs, file names, 5-day windows, year ranges |
 | `default_directory()` | pure | `$DATA_ROOT/firms-client` (`FIRMS_DATA_DIR` overrides it), else `~/.cache/firms-client` |
 | `init(directory=None, *, country, years, bbox, products, client, retry)` → `InitReport` | async | archives and whole WorldCover tiles, once, resumable; `download_worldcover_tile`, `worldcover_tiles` |
+| `download_worldcover(bbox, directory=None, *, year, client, retry)` → `InitReport` | async | the whole WorldCover tiles of a box alone, resumable, no `rasterio` |
 | `MODIS`, `VIIRS_SNPP`, `ARCHIVE_PRODUCTS`, `NRT_SOURCES`, `SP_SOURCES`, `MAX_AREA_DAYS` | constants | products and sources |
 | `VEGETATION_FIRE`, `ACTIVE_VOLCANO`, `STATIC_LAND_SOURCE`, `OFFSHORE` | constants | the `type` values |
 | `Hotspot`, `FireEvent`, `ArchiveProduct`, `BBox`, `ConfidenceLevel` | types | |
@@ -1272,6 +1408,8 @@ All checked against the live service on 3 November 2026.
 | `within(hotspots, bbox)` | pure | the hotspots inside a bbox: one region of a country |
 | `cell_stats(hotspots, grid, *, cells, mask, land)` → `{cell: CellStats}` | pure | fire-days, land under the fires and distance from static sources, per cell |
 | `LaeaGrid(size_m=1000, origin=(0, 0))`, `DegreeGrid(step)`, `Grid`, `laea`, `laea_inverse` | pure | the EEA 1 km grid (ETRS89-LAEA) and degree grids, no pyproj |
+| `build_training_set(rows, *, grid, start, end, bbox \| cells, mask, missing, land)`, `write_training_csv(table, out)` → `TrainingBalance`, `TRAINING_COLUMNS` | pure | a daily table per cell: fire, no fire, or not observed (never a silent 0), streamed to CSV |
+| `day_observed(day, latitude, *, product, missing)`, `grid_cells(grid, bbox)`, `footprint(rows, grid)` | pure | whether FIRMS had data and an overpass that day; the cells of a box; the cells an archive covers |
 | `firms_client.answers`: `fire_history`, `archive_digest`, `area_digest`, `season_digest`, `export_geojson`, `fires_in_area`, `event_facts`, `trust_at`, `detection_odds`, `check_answer`, `ANSWER_RULES` | async / pure | answers for an assistant or a tool server, one call per tool (see above) |
 | `FirmsError` | exception | FIRMS answered, but not with a hotspot CSV |
 

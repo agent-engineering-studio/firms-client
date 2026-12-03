@@ -103,3 +103,34 @@ def test_close_from_another_thread_is_fine(tmp_path: Path) -> None:
     worker.join()
     land.close()  # the GDAL environment was entered in the worker
     assert land._env is None
+
+
+def test_downloaded_tiles_are_read_offline_and_shared_across_threads(tmp_path: Path) -> None:
+    import asyncio
+
+    import httpx
+
+    from firms_client import classify_burning_async, download_worldcover
+
+    tif = write_tile(tmp_path / "bucket").read_bytes()
+
+    def bucket(request: httpx.Request) -> httpx.Response:
+        found = str(request.url).endswith("_N36E012_Map.tif")
+        return httpx.Response(200, content=tif) if found else httpx.Response(404)
+
+    async def go() -> list[str]:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(bucket)) as client:
+            report = await download_worldcover((12.5, 35.5, 13.5, 37.5), tmp_path, client=client)
+        assert report.downloaded == ["ESA_WorldCover_10m_2021_v200_N36E012_Map.tif"]
+        assert report.missing == ["ESA_WorldCover_10m_2021_v200_N33E012_Map.tif"]
+        crop = FireEvent.of([spot(37.5, 12.5), spot(37.5, 12.505)])
+        trees = FireEvent.of([spot(37.5, 14.5)])
+        land = WorldCover.local(tmp_path)
+        assert land is not None
+        with land:
+            verdicts = await asyncio.gather(
+                *(classify_burning_async(e, land, radius_m=1000) for e in [crop, trees] * 10)
+            )
+        return [v.kind for v in verdicts]
+
+    assert asyncio.run(go()) == ["crop_burning", "wildfire"] * 10

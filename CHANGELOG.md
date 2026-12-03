@@ -31,6 +31,58 @@ All notable changes to this project are documented here. The format follows
   mask and writes the model card and `tools/static_model_results.json`.
   Its dependencies (numpy, scikit-learn) are the `ml` dependency group,
   never installed with the package.
+- `build_training_set(rows, *, grid, start, end, bbox | cells, mask, missing, land)`
+  (#12): a gridded daily table, one row per cell per day, with `cell_id`,
+  `lat`, `lon`, `date`, `fire`, `detections`, `frp_mw_sum`, `observed`, and
+  the `classify_burning` kind of the fire's event when a land cover is
+  given. It builds the table and trains nothing. A cell-day is `observed`
+  when the day is in the product's record (`FIRST_DAY`: VIIRS S-NPP from
+  2012-01-20), the missing-data table of FIRMS does not list it, and the
+  product passes over the latitude every day (VIIRS everywhere, MODIS from
+  32.2°); otherwise `fire`, `detections` and `frp_mw_sum` are `None`, never
+  0. Clouds are not known. Detections at the static sources of the mask
+  are dropped, the `persistent` ones typed 0 included.
+- `write_training_csv(table, out)` -> `TrainingBalance` (fire, no fire, not
+  observed): the table streamed to CSV with the standard library, no new
+  dependency. `day_observed`, `grid_cells(grid, bbox)`, `footprint(rows,
+  grid)` (the cells an archive covers), `TRAINING_COLUMNS`.
+- `firms training-set COUNTRY FIRST [LAST] [--size-km 10] [--bbox] [--mask]
+  [--land] [--out FILE]`: the same from a shell; it always reads the
+  missing-data table.
+- `docs/training_set_italy.py`: Italy, VIIRS S-NPP 2012-2025, 10 km cells:
+  2,932 cells (the archive's footprint) × 5,114 days = 14,994,248 rows,
+  151 MB gzipped, built in 195 s. Fire 106,420 (0.71 %), no fire
+  14,729,500 (98.2 %), not observed 158,328 (1.06 %: 19 days before the
+  first VIIRS day, 35 days with no S-NPP data). No archive detection falls
+  on a day the missing-data table lists.
+- README: a recipe for the table and for joining ERA5 and NDVI (the user's,
+  with pandas and xarray). The roadmap marks training sets shipped.
+- `download_worldcover(bbox, directory=None, *, year=2021, client=None,
+  retry=None)` -> `InitReport`: the whole ESA WorldCover tiles over a box
+  into `worldcover/` of the data directory, the WorldCover half of `init`
+  alone. Streamed to `.part` and renamed, a tile already there skipped, a
+  tile of open sea (HTTP 404) listed in `missing` and not an error, a
+  failed tile recorded and the rest goes on. No `rasterio` needed.
+  `WorldCover.local(directory)` reads the tiles. Over Italy (6,35,19,48):
+  23 tiles, 1.3 GB, 232 s; a second run 1 s.
+- `classify_burning_async(event, land, rules=None, *, sample, radius_m)`:
+  `classify_burning` in a worker thread (`asyncio.to_thread`), so async
+  code does not block its loop on WorldCover reads.
+
+### Changed
+
+- `WorldCover` reads one position at a time under a lock, so one instance
+  may be shared by threads (`asyncio.gather` of `classify_burning_async`):
+  a GDAL dataset is not safe across threads.
+- `area_digest(..., land_cover=True)` classifies its events with
+  `classify_burning_async`, off the event loop.
+- `docs/landcover_italy.py` reads the tiles of the data directory when there
+  are some (`bucket` as fifth argument forces the bucket). Its 400 events
+  of Italy 2025 took 2 s on the downloaded tiles and 36-42 s from the
+  bucket (2026-12-03), with the same 400 verdicts. `GDAL_CACHEMAX` from
+  16 MB to 1 GB made no measurable difference. A faster mode was measured
+  and not added: `sample=1` changes 26 of the 400 verdicts, the event's
+  centre alone at 95 m changes 63, for a few seconds saved.
 
 ## [0.12.0] - 2026-11-29
 
