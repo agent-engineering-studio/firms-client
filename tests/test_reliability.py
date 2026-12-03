@@ -30,7 +30,7 @@ def steelworks() -> StaticMask:
     [
         ({10: 0.8, 30: 0.2}, 1.0, True, None),  # woods: a clear wildfire
         ({40: 0.9, 30: 0.1}, 1.0, True, None),  # fields: a clear crop fire
-        ({40: 0.6, 30: 0.4}, MIXED_LAND, False, "cannot be told apart"),
+        ({40: 0.3, 30: 0.5, 50: 0.2}, MIXED_LAND, False, "cannot be told apart"),
         ({50: 0.8, 10: 0.2}, ARTIFICIAL_LAND, False, "industry look like fires"),
         ({80: 0.6, 10: 0.4}, 0.0, False, "water or snow 60%"),
     ],
@@ -76,7 +76,8 @@ def test_land_kind_follows_the_rules_of_classify_burning() -> None:
     assert land_kind({10: 0.6, 40: 0.4})[0] == "natural"
     assert land_kind({40: 0.9, 30: 0.1}) == ("cropland", "cropland 90%, natural vegetation 10%")
     assert land_kind({50: 0.7, 40: 0.3})[0] == "artificial"
-    assert land_kind({40: 0.5, 30: 0.4, 50: 0.1})[0] == "mixed"
+    assert land_kind({40: 0.3, 30: 0.5, 50: 0.2})[0] == "mixed"
+    assert land_kind({40: 0.5, 30: 0.4, 50: 0.1})[0] == "cropland"  # mixed by the rules of 0.12.0
 
 
 def test_seen_reads_the_shipped_table() -> None:

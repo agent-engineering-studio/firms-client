@@ -159,10 +159,10 @@
       "status": "cropland",
       "check": "classified as a fire on cropland",
       "kind": "burning",
-      "measured": 0.0,
+      "measured": 1.0,
       "expected": "crop_burning or cropland_fire",
-      "pass": false,
-      "verdict": "mixed: cropland 59%, natural vegetation 41%"
+      "pass": true,
+      "verdict": "crop_burning: cropland 59%, natural vegetation 41%, 1 hotspots over 1 day"
     },
     {
       "case": "sindia-2021",
@@ -197,10 +197,10 @@
       "status": "cropland",
       "check": "classified as a fire on cropland",
       "kind": "burning",
-      "measured": 0.0,
+      "measured": 1.0,
       "expected": "crop_burning or cropland_fire",
-      "pass": false,
-      "verdict": "mixed: cropland 71%, natural vegetation 29%"
+      "pass": true,
+      "verdict": "crop_burning: cropland 71%, natural vegetation 29%, 1 hotspots over 1 day"
     },
     {
       "case": "pietraperzia-2023",
@@ -216,10 +216,10 @@
       "status": "cropland",
       "check": "classified as a fire on cropland",
       "kind": "burning",
-      "measured": 0.0,
+      "measured": 1.0,
       "expected": "crop_burning or cropland_fire",
-      "pass": false,
-      "verdict": "mixed: cropland 62%, natural vegetation 38%"
+      "pass": true,
+      "verdict": "crop_burning: cropland 62%, natural vegetation 38%, 15 hotspots over 2 days"
     },
     {
       "case": "aragona-2024",

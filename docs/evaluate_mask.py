@@ -6,11 +6,18 @@ The mask is built from the country's VIIRS S-NPP archives from 2012 to the
 year before TEST_YEAR. The TEST_YEAR archive is then stripped of its
 ``type`` column, as near-real-time rows are, labelled by the mask, and
 compared with what FIRMS really said. Archives are fetched once into
-DATA_DIR (default: the firms-client data directory).
+DATA_DIR (default: the firms-client data directory, ``$DATA_ROOT/firms-client``).
+
+It also prints what the mask costs (the time ``build_static_mask`` takes on
+the rows already read, and the size of the JSON ``StaticMask.save`` writes)
+and, for the type-0 detections it masks, which rule masked them: a
+``labelled`` cell, a ``persistent`` cell, or a static neighbour.
 """
 
 import asyncio
 import sys
+import tempfile
+import time
 from collections import Counter
 from dataclasses import replace
 from pathlib import Path
@@ -19,6 +26,7 @@ import httpx
 
 from firms_client import (
     VIIRS_SNPP,
+    Hotspot,
     RetryPolicy,
     build_static_mask,
     cluster,
@@ -46,11 +54,18 @@ def pct(a: int, b: int) -> str:
     return f"{100 * a / b:.1f}%" if b else "-"
 
 
+started = time.perf_counter()
 train, test = asyncio.run(load())
+loaded = time.perf_counter() - started
+started = time.perf_counter()
 mask = build_static_mask(train)
+built = time.perf_counter() - started
+with tempfile.TemporaryDirectory() as tmp:
+    size_mb = mask.save(Path(tmp) / "mask.json").stat().st_size / 1e6
 reasons = Counter(v.reason for v in mask.cells.values())
 print(f"{COUNTRY}: trained on {len(train):,} detections {VIIRS_SNPP.first_year}-{TEST - 1}")
 print(f"static cells: {len(mask.cells):,} ({dict(reasons)}), known cells: {len(mask.known):,}")
+print(f"read the archives in {loaded:.0f} s, built the mask in {built:.1f} s, {size_mb:.1f} MB")
 
 truth = [h.detection_type for h in test]
 stripped = [replace(h, detection_type=None) for h in test]
@@ -69,6 +84,29 @@ print(f"  static caught (recall):      {caught:,} / {static_true:,} = {pct(caugh
 print(f"  right static type:           {same:,} / {caught:,} = {pct(same, caught)}")
 print(f"  precision:                   {caught:,} / {flagged:,} = {pct(caught, flagged)}")
 print(f"  type 0 masked:               {masked_veg:,} / {veg_true:,} = {pct(masked_veg, veg_true)}")
+
+
+def rule(h: Hotspot) -> str:
+    """Which rule masked a detection: its own cell's reason, or a neighbour."""
+    own = mask.cells.get(mask.cell_of(h.latitude, h.longitude))
+    return own.reason if own is not None else "neighbour"
+
+
+by_rule = Counter(
+    rule(h) for h, t, p in zip(stripped, truth, predicted, strict=True) if t == 0 and p is not None
+)
+print(f"  type 0 masked, by rule:      {dict(by_rule.most_common())}")
+# A cell where FIRMS itself types other detections 1-3 is a known site: its
+# type-0 detections are FIRMS's own inconsistency more than a missed fire.
+sites = {
+    mask.cell_of(h.latitude, h.longitude) for h in train + test if h.detection_type in (1, 2, 3)
+}
+at_sites = sum(
+    1
+    for h, t, p in zip(stripped, truth, predicted, strict=True)
+    if t == 0 and p is not None and mask.cell_of(h.latitude, h.longitude) in sites
+)
+print(f"  of them where FIRMS types other detections 1-3: {pct(at_sites, masked_veg)}")
 
 real = select(test)
 without = select(stripped)

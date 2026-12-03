@@ -30,8 +30,9 @@ def small(n: int = 3, days: int = 1) -> FireEvent:
         ({40: 0.9, 30: 0.1}, small(), "crop_burning"),
         ({40: 0.9, 30: 0.1}, small(n=40), "cropland_fire"),
         ({40: 0.9, 10: 0.1}, small(days=3, n=3), "cropland_fire"),
-        ({50: 0.6, 40: 0.4}, small(), "other"),
-        ({40: 0.6, 10: 0.3, 50: 0.1}, small(), "mixed"),
+        ({50: 0.6, 40: 0.4}, small(), "other"),  # built-up first, though crop is enough
+        ({40: 0.3, 10: 0.5, 50: 0.2}, small(), "mixed"),
+        ({40: 0.4, 30: 0.55, 50: 0.05}, small(), "crop_burning"),  # grassland short of 60%
         ({}, small(), "unknown"),
     ],
 )
@@ -51,7 +52,7 @@ def test_shares_are_named_and_sampling_is_spread() -> None:
 
 
 def test_rules_are_tunable() -> None:
-    event, land = small(), Fixed({40: 0.6, 30: 0.4})
+    event, land = small(), Fixed({40: 0.3, 30: 0.5, 50: 0.2})
     assert classify_burning(event, land).kind == "mixed"
     assert classify_burning(event, land, BurningRules(natural_share=0.4)).kind == "wildfire"
 

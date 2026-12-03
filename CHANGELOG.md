@@ -6,6 +6,39 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **`BurningRules` defaults**, fitted on the EFFIS burnt areas of Italy
+  2016-2020 and scored on 2021-2025 (#17): `natural_share` 0.5 → 0.6,
+  `crop_share` 0.7 → 0.4, `crop_natural_max` 0.15 → 1.0 (no limit of its
+  own). On the 1,196 burnt areas of 2021-2025 that VIIRS saw (at least
+  90 % natural or 90 % agricultural by CORINE), `wildfire` on natural land
+  goes from precision 94.1 % / recall 98.7 % to 94.5 % / 98.5 %, a crop
+  kind on cropland from 75.0 % / 3.4 % (3 of 88) to 62.5 % / 28.4 % (25 of
+  88). WorldCover reads 49 % of those agricultural perimeters as grassland
+  and 24 % as trees, so grassland stays natural: counting it as crop lost
+  16 points of wildfire recall on 2021-2025.
+- `land_kind` (so `classify_burning` and `trust`) tries built-up or bare
+  ground before cropland: with a crop rule that asks for 40 %, land 60 %
+  built-up and 40 % cropland stays `other`, as before.
+- `benchmarks/results.json` (`python -m benchmarks.run --record`): Sindia
+  2021, Pietraperzia 2023 and Aragona 2024, EFFIS fires on at least 90 %
+  agricultural land, go from `mixed` to `crop_burning`; 37 of 41 checks
+  pass, from 34. No other value changes.
+- `docs/landcover_italy.py`: Italy 2025 with the new rules, 300 events at
+  random: wildfire 40 % (48 %), crop burning 37 % (13 %), mixed 7 % (23 %),
+  other 16 % (16 %); it now also describes the `other` events.
+
+### Added
+
+- `docs/validate_burning.py`: `classify_burning` against the EFFIS
+  burnt-area database (CC BY 4.0), fit on 2016-2020, test on 2021-2025,
+  with its data sources cited; the README table replaces "not validated".
+- `docs/evaluate_mask.py` prints the time to build the mask, the size of
+  its file, which rule masked each type-0 detection, and how many of them
+  sit where FIRMS types other detections 1-3. README: the mask measured on
+  Greece, Spain, Portugal, France, Turkey and the United States (#16).
+
 ## [0.12.0] - 2026-11-29
 
 The library handles data only: a tool server for assistants lives in another
