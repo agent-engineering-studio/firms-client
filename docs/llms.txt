@@ -76,6 +76,15 @@ Key facts an assistant must get right:
 - On the EFFIS benchmark, fires on 90 % agricultural land read 0.58-0.86 of cropland, wildfires 0-0.004: WorldCover calls pasture grassland, so `cropland` is low for an agricultural fire, never high for a wildfire.
 - CLI: `firms cells Italy 2024 [2025] [--bbox W,S,E,N] [--mask] [--land] [--size-m 1000] [--format csv|json]`.
 
+## Training sets: one row per cell per day
+
+- `build_training_set(rows, *, grid, start, end, bbox=None, cells=None, mask=None, missing=None, land=None, product=VIIRS_SNPP, include_untyped=False, cell_id=None, rules=None, event_radius_m=750.0, event_gap_days=1)` -> an iterator of dicts, day by day, cells sorted, with `TRAINING_COLUMNS`: `cell_id, lat, lon, date, fire, detections, frp_mw_sum, observed` (+ `kind` from `classify_burning` when `land` is given). It builds the table and trains nothing; ERA5, NDVI and the model are the user's.
+- **Presence-only trap**: a cell-day not observed has `observed=False` and `fire`, `detections`, `frp_mw_sum` `None`, never 0. `observed` (`day_observed(day, latitude, *, product=VIIRS_SNPP, missing=None)`) = the day is on or after `FIRST_DAY` of the product (VIIRS S-NPP 2012-01-20) **and** FIRMS's missing-data table (`missing=await missing_days(client)`) does not list it for every satellite of the product **and** the product passes over the latitude every day (VIIRS everywhere; MODIS from 32.2°). **Clouds are not known**: an observed day under cloud reads as `fire=0`. Without `missing` the outages are not checked.
+- Counted: `type` 0 only (untyped with `include_untyped`); with `mask`, detections at its static sources are dropped too. Filter confidence first with `select(rows, vegetation_only=False)`. The rows must cover the whole period: a year not passed reads as no fires.
+- Cells: `bbox` (`grid_cells(grid, bbox)`: the cells of a `LaeaGrid` or `DegreeGrid` with their centre inside) or `cells`, one of the two. `footprint(rows, grid)`: the cells holding any non-offshore detection, a country's shape from its archive. `cell_id` default: the EEA code of a whole-km `LaeaGrid` (`10kmE…N…`), else `row_col`.
+- `write_training_csv(rows, out)` -> `TrainingBalance` (`rows`, `fire`, `no_fire`, `not_observed`, `as_dict()`, `describe()`, `TrainingBalance.of(rows)`): streams the CSV with the standard library; `None` is an empty field.
+- CLI: `firms training-set Italy 2012 2025 [--size-km 10] [--bbox W,S,E,N] [--mask] [--land] [--out FILE]` (cells: the archive footprint unless `--bbox`; the missing-data table is always read). Measured: `docs/training_set_italy.py`.
+
 ## For an application with its own HTTP layer and database
 
 Pure functions (0.10.0), so an application keeps only its requests, its retries and its tables. No network, no dependency beyond the core.

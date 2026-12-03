@@ -67,6 +67,11 @@ asyncio.run(main())
   read the local tiles: 400 Italian events took 36-42 s from the bucket and
   2 s from local tiles (2026-12-03).
 - Per 1 km cell: `cell_stats(rows, LaeaGrid(), mask=mask, land=land)`.
+- A training table (cell x day): `build_training_set(select(rows,
+  vegetation_only=False), grid=LaeaGrid(size_m=10_000), start=…, end=…,
+  cells=footprint(rows, grid), mask=mask, missing=await missing_days(client))`,
+  then `write_training_csv(table, file)`. Rows with `observed=False` have
+  `fire` `None`: no data that day, not no fire. Clouds are not known.
 - For an assistant or a tool server, `firms_client.answers` has them one
   call per tool, on your client: `fires_in_area`, `event_facts`, `trust_at`,
   `detection_odds`, `check_answer`, the digests (`fire_history`,

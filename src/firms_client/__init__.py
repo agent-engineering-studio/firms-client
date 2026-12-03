@@ -139,6 +139,15 @@ from firms_client.sources import (
 )
 from firms_client.summary import ATTRIBUTION, TYPE_NAMES, summarize
 from firms_client.sync import SyncReport, sync
+from firms_client.training import (
+    TRAINING_COLUMNS,
+    TrainingBalance,
+    build_training_set,
+    day_observed,
+    footprint,
+    grid_cells,
+    write_training_csv,
+)
 
 __version__ = version("firms-client")
 
@@ -161,6 +170,7 @@ __all__ = [
     "RELIABLE_FROM",
     "SP_SOURCES",
     "STATIC_LAND_SOURCE",
+    "TRAINING_COLUMNS",
     "TYPE_NAMES",
     "VEGETATION_FIRE",
     "VIIRS_SNPP",
@@ -195,6 +205,7 @@ __all__ = [
     "Seen",
     "StaticMask",
     "SyncReport",
+    "TrainingBalance",
     "WorldCover",
     "__version__",
     "anomaly",
@@ -210,6 +221,7 @@ __all__ = [
     "area_url",
     "area_windows",
     "build_static_mask",
+    "build_training_set",
     "bulletin_facts",
     "cell_stats",
     "check_answer",
@@ -222,6 +234,7 @@ __all__ = [
     "cluster",
     "confidence_level",
     "data_availability",
+    "day_observed",
     "default_directory",
     "detection_odds",
     "distance_m",
@@ -242,6 +255,8 @@ __all__ = [
     "fetch_static_mask",
     "fire_history",
     "fires_in_area",
+    "footprint",
+    "grid_cells",
     "init",
     "is_hotspot_csv",
     "is_map_key",
@@ -278,4 +293,5 @@ __all__ = [
     "worldcover_path",
     "worldcover_tiles",
     "write_note",
+    "write_training_csv",
 ]
