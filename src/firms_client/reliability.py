@@ -65,7 +65,6 @@ from firms_client.landcover import (
     LandCover,
     land_kind,
 )
-from firms_client.summary import TYPE_NAMES
 
 if TYPE_CHECKING:
     from firms_client.mask import StaticMask
@@ -147,10 +146,7 @@ def trust(
         static = 1.0
         if found is not None:
             static = 0.0
-            name = TYPE_NAMES.get(found.detection_type, "static").replace("_", " ")
-            reasons.append(
-                f"{name}: {found.fire_days} fire-days over {found.years} years in the archives"
-            )
+            reasons.append(found.describe())
     land_part: float | None = None
     named: dict[str, float] = {}
     if land is not None:

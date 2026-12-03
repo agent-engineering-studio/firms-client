@@ -336,6 +336,7 @@
           "offshore": 0,
           "unknown": 0
         },
+        "volcano": null,
         "largest_events": [],
         "licence": [
           "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
@@ -481,6 +482,7 @@
           "offshore": 0,
           "unknown": 0
         },
+        "volcano": null,
         "largest_events": [
           {
             "start": "2023-07-25",
@@ -689,6 +691,7 @@
           "offshore": 0,
           "unknown": 0
         },
+        "volcano": null,
         "largest_events": [
           {
             "start": "2021-07-25",
@@ -894,6 +897,7 @@
         "source": "VIIRS_SNPP_SP",
         "nearest_places": [],
         "static_source": null,
+        "volcano": null,
         "season": null,
         "land_cover": {
           "kind": "wildfire",
@@ -1051,6 +1055,7 @@
         "source": "VIIRS_SNPP_SP",
         "nearest_places": [],
         "static_source": null,
+        "volcano": null,
         "season": null,
         "land_cover": {
           "kind": "cropland_fire",
@@ -1276,6 +1281,7 @@
         "fire_days": null,
         "events": null,
         "by_type": null,
+        "volcano": null,
         "largest_events": [],
         "licence": [
           "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."

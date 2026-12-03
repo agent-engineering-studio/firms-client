@@ -317,13 +317,13 @@ async def area_digest(
     radius = _radius("modis" if source.startswith("MODIS") else "viirs-snpp")
     digest = summarize(rows, top_events=top_events, radius_m=radius)
     if land_cover:
-        from firms_client.landcover import classify_burning
+        from firms_client.landcover import classify_burning_async
 
         events = cluster(select(rows), radius_m=radius)[:top_events]
         with _land(True) as land:
             assert land is not None
             for item, event in zip(digest["events"]["largest"], events, strict=True):
-                item["land"] = classify_burning(event, land).as_dict()
+                item["land"] = (await classify_burning_async(event, land)).as_dict()
     query = {"source": source, "bbox": area, **window, "mask_country": mask_country}
     if mask_info is not None:
         digest["caveats"] = [c for c in digest["caveats"] if "have no type" not in c] + [

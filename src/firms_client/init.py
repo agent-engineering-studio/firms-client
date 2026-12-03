@@ -20,7 +20,7 @@ It takes the caller's ``httpx.AsyncClient`` (or makes one) and retries
 nothing unless given a :class:`~firms_client.RetryPolicy`: an application
 with its own retry wraps the whole call, or calls
 :func:`~firms_client.download_archive` and :func:`download_worldcover_tile`
-one file at a time.
+one file at a time. :func:`download_worldcover` is the WorldCover half alone.
 
 The static-source mask is not downloaded: it is built from the archives,
 offline, the first time :func:`~firms_client.fetch_static_mask` is called.
@@ -168,18 +168,69 @@ async def init(
                     report.failed[name] = str(error) or type(error).__name__
                     continue
                 (report.downloaded if found is not None else report.missing).append(name)
-        for url in worldcover_tiles(bbox) if bbox is not None else []:
-            name = url.rsplit("/", 1)[-1]
-            if worldcover_path(url, folder).exists():
-                report.skipped.append(name)
-                continue
-            try:
-                found = await download_worldcover_tile(http, url, folder, retry=retry)
-            except (httpx.HTTPError, OSError) as error:
-                report.failed[name] = str(error) or type(error).__name__
-                continue
-            (report.downloaded if found is not None else report.missing).append(name)
+        if bbox is not None:
+            await _download_tiles(http, bbox, folder, report, year=2021, retry=retry)
     finally:
         if own:
             await http.aclose()
     return report
+
+
+async def download_worldcover(
+    bbox: BoxLike,
+    directory: Path | None = None,
+    *,
+    year: int = 2021,
+    client: httpx.AsyncClient | None = None,
+    retry: RetryPolicy | None = None,
+) -> InitReport:
+    """The whole WorldCover tiles over ``bbox`` into ``directory/worldcover``; see the module.
+
+    ``directory`` defaults to :func:`~firms_client.default_directory`; then
+    ``WorldCover.local(directory)``, ``WorldCover.synced(directory)`` or
+    ``WorldCover(str(directory / "worldcover"))`` read them without the
+    network. Unlike :func:`~firms_client.save_worldcover` it needs no
+    ``rasterio`` and keeps the tiles whole (over Italy 23 tiles from 3 to
+    107 MB, 1.3 GB, about 4 minutes), so one download serves any box inside
+    them.
+
+    A tile already there is skipped; a tile of open sea does not exist
+    (HTTP 404) and is listed in ``missing``, which is not an error; a tile
+    that fails is in ``failed`` and the others go on: run it again to resume.
+    """
+    west, south, east, north = bbox
+    if not (west < east and south < north):
+        raise ValueError("bbox is west,south,east,north with west < east and south < north")
+    WorldCover(year=year)  # refuses a year WorldCover does not have
+    folder = directory or default_directory()
+    report = InitReport(directory=str(folder))
+    own = client is None
+    http = client or httpx.AsyncClient(timeout=600, follow_redirects=True)
+    try:
+        await _download_tiles(http, bbox, folder, report, year=year, retry=retry)
+    finally:
+        if own:
+            await http.aclose()
+    return report
+
+
+async def _download_tiles(
+    client: httpx.AsyncClient,
+    bbox: BoxLike,
+    folder: Path,
+    report: InitReport,
+    *,
+    year: int,
+    retry: RetryPolicy | None,
+) -> None:
+    for url in worldcover_tiles(bbox, year=year):
+        name = url.rsplit("/", 1)[-1]
+        if worldcover_path(url, folder).exists():
+            report.skipped.append(name)
+            continue
+        try:
+            found = await download_worldcover_tile(client, url, folder, retry=retry)
+        except (httpx.HTTPError, OSError) as error:
+            report.failed[name] = str(error) or type(error).__name__
+            continue
+        (report.downloaded if found is not None else report.missing).append(name)
