@@ -14,7 +14,11 @@ and :func:`classify_burning` applies a few explicit rules:
   grew, or one that may reach the vegetation around it;
 * ``other``: mostly built-up or bare ground (landfills, quarries, industry
   the mask did not know);
-* ``mixed``: none of the above.
+* ``mixed``: none of the above;
+* ``volcanic``: whatever the land, when at least half of the event's
+  hotspots are near an active volcano (:mod:`firms_client.volcanoes`). On
+  Etna WorldCover sees vegetation on the flanks, and the lava flow of
+  February 2025 read as a wildfire, natural vegetation 86 %.
 
 The rules are a heuristic, not a validated classifier: they say what the
 map says under the pixels, and the thresholds are in :class:`BurningRules`.
@@ -37,6 +41,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from firms_client.client import default_directory
 from firms_client.events import FireEvent
+from firms_client.volcanoes import VOLCANO_RADIUS_KM, near_volcano
 
 if TYPE_CHECKING:
     from rasterio.io import DatasetReader
@@ -68,7 +73,7 @@ WORLDCOVER_DIR = "worldcover"
 _BLOCK_ROWS = 1024
 WORLDCOVER_ATTRIBUTION = "© ESA WorldCover project 2021 / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium"  # noqa: E501
 
-Kind = Literal["wildfire", "crop_burning", "cropland_fire", "other", "mixed", "unknown"]
+Kind = Literal["wildfire", "crop_burning", "cropland_fire", "other", "mixed", "volcanic", "unknown"]
 
 _METRES_PER_DEGREE = 111_320.0
 
@@ -170,8 +175,13 @@ def classify_burning(
     *,
     sample: int = 10,
     radius_m: float = 190.0,
+    volcano_km: float | None = VOLCANO_RADIUS_KM,
 ) -> BurningVerdict:
-    """Crop burning, wildfire or something else, by the land cover under ``event``."""
+    """Crop burning, wildfire or something else, by the land cover under ``event``.
+
+    ``volcanic`` first: at least half of the hotspots within ``volcano_km``
+    of an active volcano (``None`` turns the rule off).
+    """
     rules = rules or BurningRules()
     shares, sampled = event_land_cover(event, land, sample=sample, radius_m=radius_m)
     named = {
@@ -179,6 +189,19 @@ def classify_burning(
         for cls, v in sorted(shares.items(), key=lambda kv: -kv[1])
         if v >= 0.005
     }
+    if volcano_km is not None:
+        near = [
+            n
+            for n in (
+                near_volcano(h.latitude, h.longitude, radius_km=volcano_km) for h in event.hotspots
+            )
+            if n is not None
+        ]
+        if near and len(near) >= len(event.hotspots) / 2:
+            closest = min(near, key=lambda n: n.distance_km)
+            share = len(near) / len(event.hotspots)
+            reason = f"{_pct(share)} of the hotspots {closest.describe()}"
+            return BurningVerdict("volcanic", reason, named, sampled)
     if not sampled:
         return BurningVerdict("unknown", "no land cover under the hotspots", named, 0)
     found, reason = land_kind(shares, rules)

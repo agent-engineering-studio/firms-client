@@ -357,10 +357,15 @@ def cell_stats[C: Hashable](
         static_km = index.nearest_km(lat, lon) if index is not None else None
         verdict = mask.verdict_at(lat, lon) if mask is not None else None
         if verdict is not None:
+            why = (
+                verdict.volcano.describe()
+                if verdict.volcano is not None
+                else f"a static source of the mask ({verdict.fire_days} fire-days over "
+                f"{verdict.years} years)"
+            )
             out[cell] = CellStats(
                 cell, area, False, None, None, None, None, None, 0, static_km, 0.0,
-                f"a static source of the mask ({verdict.fire_days} fire-days over "
-                f"{verdict.years} years): its detections are not vegetation fires",
+                f"{why}: its detections are not vegetation fires",
             )  # fmt: skip
             continue
         by_day = days.get(cell, {})

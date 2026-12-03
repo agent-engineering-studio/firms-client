@@ -6,6 +6,63 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- Active volcanoes (`firms_client.volcanoes`, #15): `near_volcano(lat, lon,
+  *, radius_km=VOLCANO_RADIUS_KM)` → `NearVolcano` (`volcano`,
+  `distance_km`, `describe()`, `as_dict()`) or `None`, and
+  `active_volcanoes()` → `tuple[Volcano, ...]`: the 174 volcanoes with an
+  eruption since 2012 in the Smithsonian Global Volcanism Program's
+  *Volcanoes of the World* (Holocene list, public WFS layer, read on
+  2026-12-03; only number, name, country, position and last eruption year
+  are kept), shipped as `data/volcanoes.csv` and rebuilt by
+  `tools/build_volcanoes.py`. In Italy: Etna and Stromboli. Vesuvius (last
+  eruption 1944) is not on it: 543 `type` 0 detections within 8 km of its
+  summit, 369 of them in July 2017 and August 2025. A rule around the
+  cells the archives label `type` 1 was not chosen for that reason: FIRMS
+  labelled 4 Vesuvius detections `type` 1, and the 2012-2025 mask has a
+  `type` 1 cell there.
+- `VOLCANO_RADIUS_KM` = 8 km, measured on Etna, 2012-2025: 80 % of Italy's
+  `type` 0 detections fall in June-September; within 8 km of Etna's summit
+  33 % do (157 of 473), and every 1-km ring from 3 to 9 km stays at or
+  below 45 %; from 10 to 15 km it is 75-92 %, the fire season. The 2025 lava
+  flow reaches 5.2 km. The cost: 157 June-September detections in 14 years
+  within 8 km that may include wildfires. Stromboli (about 3 km across) is
+  inside the radius whole.
+- `classify_burning(..., volcano_km=VOLCANO_RADIUS_KM)` says `volcanic`
+  when at least half of an event's hotspots are near an active volcano,
+  whatever the land: the Etna event of 16-21 February 2025 (25 hotspots)
+  was `wildfire, natural vegetation 86%`, and is now `volcanic: 100% of
+  the hotspots near an active volcano (Etna, 3.3 km from the summit)`.
+- `bulletin_facts(..., volcano_km=VOLCANO_RADIUS_KM)`: a `volcano` fact
+  (`name`, `distance_km`, `share_of_event`, `source`) and a caveat «near an
+  active volcano»; `facts.area` (and so `note_facts`): `volcano`, the
+  detections left out as near one, with a note, and `note_text` says it.
+
+### Changed
+
+- `select(..., volcano_km=VOLCANO_RADIUS_KM)`: with `vegetation_only`, a
+  row within 8 km of the summit of an active volcano is dropped whatever
+  its `type` (`volcano_km=None` keeps it). VIIRS S-NPP, Italy 2025: 14,880
+  fires → 14,805, 8,250 events → 8,228; MODIS unchanged (3,315).
+- The static mask: `MaskRules.volcano_km` (default 8 km, applied when the
+  mask is read, saved with it; a mask saved before reads the default), and
+  a third verdict, `volcanic`, for a position near an active volcano whose
+  own cell is not static. `CellVerdict` gains `volcano` and `describe()`;
+  its history (`detections`, `fire_days`, `years`, `months`,
+  `static_share`) is `None` for `volcanic`, which is not learnt. `trust()`
+  and `cell_stats()` give the volcano as the reason.
+- `docs/evaluate_mask.py`, Italy 2025, before → after: recall 99.3 %
+  (5,773 → 5,775 of 5,816), right type 97.1 % (unchanged), precision 91.6 %
+  → 91.2 %, type 0 masked 3.0 % → 3.2 % (530 → 556). The difference is the
+  29 rows of the volcanic rule, now shown apart: FIRMS types 26 of them 0,
+  all on Etna (13 in February 2025, the lava flow); on the learnt cells
+  precision is 91.6 %, as before. Static detections kept by `select()` with
+  the mask: 42 → 40.
+- Benchmark: the two Etna checks pass (share kept 0.436 → 0, 0.149 → 0):
+  36 of 41. `results.json` re-recorded with `python -m benchmarks.run
+  --record`; `faithful.json` facts regenerated (`volcano: null` added).
+
 ## [0.12.0] - 2026-11-29
 
 The library handles data only: a tool server for assistants lives in another

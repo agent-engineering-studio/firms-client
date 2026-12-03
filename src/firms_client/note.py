@@ -281,6 +281,18 @@ def note_text(facts: dict[str, Any], lang: Lang = "en") -> str:
             else f"From {start} to {end} FIRMS ({product}) saw no vegetation fire in the area."
         )
 
+    volcano = found.get("volcano")
+    if volcano:
+        names = ", ".join(volcano["volcanoes"])
+        count = volcano["detections"]
+        out.append(
+            f"{_n(count, 'rilevazione è vicina', 'rilevazioni sono vicine')} a un vulcano attivo "
+            f"({names}): lava e bocche sono calde, e non sono contate come incendi."
+            if it
+            else f"{_n(count, 'detection is', 'detections are')} near an active volcano "
+            f"({names}): lava and vents are hot, and they are not counted as fires."
+        )
+
     if not gap["known"]:
         out.append(
             "Non è stato controllato se il satellite aveva dati in ogni giorno della finestra."
