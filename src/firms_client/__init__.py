@@ -78,6 +78,7 @@ from firms_client.hotspots import (
 )
 from firms_client.init import (
     InitReport,
+    download_worldcover,
     download_worldcover_tile,
     init,
     worldcover_path,
@@ -90,6 +91,7 @@ from firms_client.landcover import (
     BurningVerdict,
     WorldCover,
     classify_burning,
+    classify_burning_async,
     event_land_cover,
     land_kind,
     save_worldcover,
@@ -228,6 +230,7 @@ __all__ = [
     "check_note",
     "check_text",
     "classify_burning",
+    "classify_burning_async",
     "cluster",
     "confidence_level",
     "data_availability",
@@ -236,6 +239,7 @@ __all__ = [
     "detection_odds",
     "distance_m",
     "download_archive",
+    "download_worldcover",
     "download_worldcover_tile",
     "draft_bulletin",
     "env_file_value",

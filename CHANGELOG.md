@@ -34,6 +34,32 @@ All notable changes to this project are documented here. The format follows
   on a day the missing-data table lists.
 - README: a recipe for the table and for joining ERA5 and NDVI (the user's,
   with pandas and xarray). The roadmap marks training sets shipped.
+- `download_worldcover(bbox, directory=None, *, year=2021, client=None,
+  retry=None)` -> `InitReport`: the whole ESA WorldCover tiles over a box
+  into `worldcover/` of the data directory, the WorldCover half of `init`
+  alone. Streamed to `.part` and renamed, a tile already there skipped, a
+  tile of open sea (HTTP 404) listed in `missing` and not an error, a
+  failed tile recorded and the rest goes on. No `rasterio` needed.
+  `WorldCover.local(directory)` reads the tiles. Over Italy (6,35,19,48):
+  23 tiles, 1.3 GB, 232 s; a second run 1 s.
+- `classify_burning_async(event, land, rules=None, *, sample, radius_m)`:
+  `classify_burning` in a worker thread (`asyncio.to_thread`), so async
+  code does not block its loop on WorldCover reads.
+
+### Changed
+
+- `WorldCover` reads one position at a time under a lock, so one instance
+  may be shared by threads (`asyncio.gather` of `classify_burning_async`):
+  a GDAL dataset is not safe across threads.
+- `area_digest(..., land_cover=True)` classifies its events with
+  `classify_burning_async`, off the event loop.
+- `docs/landcover_italy.py` reads the tiles of the data directory when there
+  are some (`bucket` as fifth argument forces the bucket). Its 400 events
+  of Italy 2025 took 2 s on the downloaded tiles and 36-42 s from the
+  bucket (2026-12-03), with the same 400 verdicts. `GDAL_CACHEMAX` from
+  16 MB to 1 GB made no measurable difference. A faster mode was measured
+  and not added: `sample=1` changes 26 of the 400 verdicts, the event's
+  centre alone at 95 m changes 63, for a few seconds saved.
 
 ## [0.12.0] - 2026-11-29
 

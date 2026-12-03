@@ -82,3 +82,22 @@ def test_tile_names() -> None:
     )
     with pytest.raises(ValueError, match="2020"):
         WorldCover(year=2019)
+
+
+def test_the_async_helper_gives_the_same_verdict_off_the_event_loop() -> None:
+    import asyncio
+    import threading
+
+    from firms_client import classify_burning_async
+
+    class Where(Fixed):
+        def shares(self, latitude: float, longitude: float, radius_m: float) -> dict[int, float]:
+            self.thread = threading.current_thread()
+            return super().shares(latitude, longitude, radius_m)
+
+    land = Where({40: 0.9, 30: 0.1})
+    rules = BurningRules(crop_max_hotspots=30)
+    verdict = asyncio.run(classify_burning_async(small(n=25), land, rules, sample=5, radius_m=500))
+    assert land.thread is not threading.main_thread()
+    assert verdict == classify_burning(small(n=25), land, rules, sample=5, radius_m=500)
+    assert verdict.kind == "crop_burning" and verdict.sampled == 5
