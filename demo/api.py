@@ -142,7 +142,7 @@ def settings_from_env(env: Mapping[str, str] | None = None) -> Settings:
     env = os.environ if env is None else env
     lat = _float(env, "FIRMS_UI_LAT", DEFAULT_PLACE[0], -60.0, 80.0)
     lon = _float(env, "FIRMS_UI_LON", DEFAULT_PLACE[1], -180.0, 180.0)
-    source = env.get("FIRMS_UI_NRT_SOURCE", "").strip() or "VIIRS_SNPP_NRT"
+    source = env.get("FIRMS_UI_NRT_SOURCE", "").strip() or "VIIRS_NOAA20_NRT"
     if source not in NRT_SOURCES:
         raise ValueError(f"FIRMS_UI_NRT_SOURCE must be one of {', '.join(NRT_SOURCES)}")
     return Settings(

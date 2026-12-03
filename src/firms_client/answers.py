@@ -266,7 +266,7 @@ async def area_digest(
     bbox: Sequence[float],
     *,
     map_key: str | None = None,
-    source: Source = "VIIRS_SNPP_NRT",
+    source: Source = "VIIRS_NOAA20_NRT",
     days: int = 1,
     start: date | None = None,
     end: date | None = None,

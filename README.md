@@ -155,14 +155,16 @@ from firms_client import fetch_area, select
 
 ITALY = (6.0, 36.0, 19.0, 47.6)  # west, south, east, north
 
-rows = await fetch_area(client, MAP_KEY, "VIIRS_SNPP_NRT", ITALY, days=3)
+rows = await fetch_area(client, MAP_KEY, "VIIRS_NOAA20_NRT", ITALY, days=3)
 fires = select(rows, min_frp_mw=1.0)
 ```
 
 `days` goes from 1 to 5 (the API's limit). Without a date it is the last
 `days` days up to today; `on_date=date(2026, 8, 1)` asks for the `days` days
-**starting** on that date. For a longer range, `fetch_area_range` splits it
-into 5-day requests:
+**starting** on that date. FIRMS counts **two transactions for each day**
+asked, whatever the size of the box: a 5-day request costs 10 of the
+5,000 a key has every 10 minutes. For a longer range, `fetch_area_range`
+splits it into 5-day requests (31 days: 7 requests, 62 transactions):
 
 ```python
 from datetime import date
@@ -195,9 +197,16 @@ the errors of `fetch_area`, `map_key_status` and `data_availability` carry
 gets a filter that does the same to its request lines, and `redact(text)`
 does it to any text of yours (`firms_client.redaction` for the rest).
 
-The area API is near-real-time and is never cached. Its rows carry **no
+The area API is never cached. Its near-real-time (`*_NRT`) rows carry **no
 `type`**, so `select()` cannot drop industrial sources from them: see
-[the roadmap](https://agentengineering.it/firms-client/roadmap.html#gap).
+[a static-source mask](#near-real-time-data-without-the-steelworks). The
+standard-processing (`*_SP`) sources, months behind, do carry `type`, as the
+archives do.
+
+VIIRS S-NPP has no near-real-time data after 2 November 2026
+(`data_availability()` on 3 December 2026), while NOAA-20, NOAA-21 and
+MODIS run up to today: the command line, `area_digest` and the demo page
+use `VIIRS_NOAA20_NRT` by default.
 
 ### 4. Or from a shell
 
@@ -207,7 +216,7 @@ firms archive Italy 2025 --fires --format geojson > fires.geojson
 firms archive Greece 2024 --product modis --format csv
 FIRMS_MAP_KEY=… firms area --bbox 6,36,19,47.6 --days 3 --fires
 FIRMS_MAP_KEY=… firms area --bbox 6,36,19,47.6 --source VIIRS_SNPP_SP --from 2025-07-01 --to 2025-07-31
-FIRMS_MAP_KEY=… firms area --bbox 6,36,19,47.6 --days 2 --mask Italy --fires   # without the steelworks
+FIRMS_MAP_KEY=… firms area --bbox 6,36,19,47.6 --days 2 --mask Italy --fires   # without Italy's steelworks
 firms anomaly Italy 2017 --month 7
 ```
 
@@ -1111,7 +1120,14 @@ places = [
     Place("Caltanissetta", 37.4901, 14.0629),
     Place("Enna", 37.5670, 14.2795),
 ]  # your gazetteer
-facts = bulletin_facts(event, places=places, mask=mask, anomaly=season, region="Sicily")
+facts = bulletin_facts(
+    event,
+    places=places,
+    mask=mask,
+    anomaly=season,
+    region="Sicily",
+    season_of="vegetation-fire detections in all of Italy in July",  # what `season` counts
+)
 draft = await draft_bulletin(facts, ClaudeWriter(), language="it")
 
 if draft.grounded:
@@ -1124,16 +1140,51 @@ else:
   FRP, overpasses, satellites, day and night detections), the nearest
   places from **your** gazetteer with distance and direction, the
   static-source verdict when the mask knows the place, the season's
-  anomaly, and the caveats. The model is never asked where places are.
+  anomaly with `season_of` (what it counts: without it, the model gave a
+  national count to the region or "the area" in 10 of 12 drafts), and the
+  caveats. The model is never asked where places are.
 - `draft_bulletin` asks for structured output (`BULLETIN_SCHEMA`) and runs
-  `check_grounding`: numbers must be facts or facts rounded, places must be
-  in the facts. A draft that strays is sent back once with the list of
-  problems; if it still strays, `grounded` is false and `problems` says why.
+  `check_grounding`: numbers must be facts or facts rounded (a share of 0.463
+  may be written "46%", a time "11.23", a date "22.07.2025", a year "'25"),
+  places must be in the facts. A draft that strays is sent back once with
+  the list of problems; if it still strays, `grounded` is false and
+  `problems` says why. It does not check directions, nor what a sentence
+  says a number is: an operator reads the draft.
 - `ClaudeWriter` calls Claude Opus 5.5 through the Anthropic API, with
   refusals retried server-side on Anthropic's recommended fallback
   (`fallbacks="default"`). Credentials come from the environment
   (`ANTHROPIC_API_KEY`). Any other model works: a writer is just an async
   `(system, facts_json, schema) -> dict`.
+
+**How well it works.** Checked against the live API on 3 December 2026
+with an eval set of 24 real events of the Italian archives, 2023-2025
+([`benchmarks/bulletins.json`](./benchmarks/bulletins.json): 10 wildfires,
+5 crop burnings, 2 fires on cropland, 2 mixed, 5 static sources (Taranto,
+Priolo, Etna twice, Stromboli); half with the month's anomaly, half in
+Italian), run by [`benchmarks/bulletins.py`](./benchmarks/bulletins.py).
+The request as `ClaudeWriter` sends it (beta
+`server-side-fallback-2026-07-01`, `fallbacks="default"`,
+`output_config.format` and `effort`) was accepted every time: 123
+requests, all `stop_reason: end_turn`, no fallback, every draft parsed
+against `BULLETIN_SCHEMA`.
+
+| Claude, effort | grounded at the first draft | after the retry | directions wrong | $ per bulletin | median s |
+|---|---:|---:|---:|---:|---:|
+| Opus 5.5, medium (0.12.0 checker) | 11 of 24 | 24 of 24 | 2 of 88 | 0.045 | 10.8 |
+| Opus 5.5, medium (this checker) | 24 of 24 | 24 of 24 | 5 of 108 | 0.035 | 10.9 |
+| Opus 5.5, medium, prompt saying how to read `direction` | 8 of 8 | 8 of 8 | **0 of 41** | 0.029 | 10.4 |
+| Opus 5.5, low, same prompt | 8 of 8 | 8 of 8 | 2 of 39 | 0.023 | 7.8 |
+| Sonnet 5.5, medium, same prompt | 8 of 8 | 8 of 8 | 17 of 33 | 0.010 | 5.6 |
+| Sonnet 5.5, low, same prompt | 8 of 8 | 8 of 8 | 10 of 36 | 0.010 | 5.6 |
+
+All 46 problems of the 0.12.0 checker on first drafts were false alarms: a
+land-cover share written as a percentage (0.463 as "46%"). They made 13 of
+24 bulletins cost a second request. A bulletin is about 1,700 input and
+1,100 output tokens on Opus 5.5 at medium effort (about 400 of thinking),
+3 US cents. The directions are counted by a heuristic of the eval
+("12 km south-east of Enna" against the facts); Sonnet 5.5 turned them
+around in up to half of the places even with the prompt, so the default
+stays Opus 5.5 at medium effort.
 
 ### A wildfire trigger
 
@@ -1175,7 +1226,9 @@ rows = parse_csv(requests.get(url, timeout=120).text)
   of the fire season, and on stretches of 2024 and 2026. A fire on such a
   day is not measured, not absent (`missing_days()` in Python);
 * with a MAP_KEY, the transactions left and the first and last date of
-  each source.
+  each source. Read the last date: on 3 December 2026 `VIIRS_SNPP_NRT`
+  ended on 2 November, and the missing-data table listed none of those
+  days.
 
 `check_columns(header)` compares a CSV header with the columns the library
 reads, and a weekly CI job (`make live`) runs these checks against the real
@@ -1192,7 +1245,9 @@ The archives need no key; the near-real-time area API does. It is free:
 3. put it in `.env` as `FIRMS_MAP_KEY=…`, or in the environment, and check
    it with `firms status Italy`.
 
-It allows 5,000 transactions per 10 minutes. Treat it as a password: never
+It allows 5,000 transactions per 10 minutes. An area request costs two
+for each day asked, whatever the box (measured with `map_key_status()`,
+which costs none). Treat it as a password: never
 in code or in a repository. In CI it is the `FIRMS_MAP_KEY` secret.
 
 ---
@@ -1397,10 +1452,13 @@ every change; `make bench-data` downloads and crops them again.
 | a bad MAP_KEY returns JSON | it is HTTP **400** with plain text `Invalid MAP_KEY.` |
 | the date in the area API ends the window | it **starts** it: `DATE .. DATE + days - 1`; without a date, the window ends today |
 | `type` 0 is always vegetation | a **lava flow** outside the volcano mask is `type` 0 too: Italy's largest 2025 "vegetation fire" event, 16-21 February, is on the flank of Etna; `select()` now drops what is within 8 km of an active volcano |
-| near-real-time rows say what burned | the area API has **no `type`** column: a steelworks looks like a fire; use a static-source mask |
+| near-real-time rows say what burned | the `*_NRT` sources have **no `type`** column (all four): a steelworks looks like a fire; use a static-source mask. The `*_SP` sources have it |
+| a country's mask cleans any box | it knows that country only: over `6,36,19,47.6`, 40 of the 56 NOAA-20 rows of 5 days left without `type` by Italy's mask were in Algeria (Skikda), Tunisia, Croatia and Bosnia. Clip the box to the country |
+| every NRT source runs up to today | `VIIRS_SNPP_NRT` has no data after 2026-11-02; ask `data_availability()`, the missing-data table does not say it |
+| a transaction is a request | an area request costs **two per day** asked, whatever the box: 10 for 5 days |
 | no hotspot means no fire | FIRMS is presence-only: clouds, smoke and the overpass time hide fires |
 
-All checked against the live service on 3 November 2026.
+All checked against the live service on 3 November 2026; the area API rows (date, `type`, masks, sources, transactions) on 3 December 2026.
 
 ---
 
@@ -1421,7 +1479,7 @@ All checked against the live service on 3 November 2026.
 | `static_model()` → `StaticModel.probabilities/label`, `static_features`, `StaticFeatures`, `STATIC_FEATURES` | pure | the probability that a detection is a static source, for places with little history |
 | `season_anomaly(client, country, year, *, month, bbox, product, last_year, today)` | async | a year or month against the other archive years |
 | `anomaly(series, year)` → `Anomaly` | pure | the same for any `{year: value}` series |
-| `bulletin_facts(event, *, places, mask, anomaly, burning, region)`, `Place`, `nearest_places` | pure | the facts a bulletin may use |
+| `bulletin_facts(event, *, places, mask, anomaly, burning, region, season_of)`, `Place`, `nearest_places` | pure | the facts a bulletin may use |
 | `draft_bulletin(facts, writer, *, language, retries)` → `Bulletin`, `check_grounding` | async / pure | an LLM draft, checked against the facts |
 | `ClaudeWriter(client=None, *, model="claude-opus-5-5", effort="medium")` | extra `[claude]` | a writer on the Anthropic API |
 | `classify_burning(event, land, rules)` → `BurningVerdict`, `event_land_cover`, `BurningRules` | pure | crop burning, wildfire, volcanic or other, by land cover |
