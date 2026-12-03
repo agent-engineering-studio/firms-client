@@ -34,6 +34,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any, Final, Literal
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import facts
 from firms_client.anomaly import season_anomaly
@@ -53,8 +54,13 @@ from firms_client.export import to_geojson
 from firms_client.hotspots import Hotspot, select, within
 from firms_client.mask import fetch_static_mask
 from firms_client.reliability import LATEST
-from firms_client.retry import RetryPolicy
-from firms_client.sources import ARCHIVE_PRODUCTS, BBox, archive_url, archive_years
+from firms_client.sources import (
+    ARCHIVE_PRODUCTS,
+    BBox,
+    archive_url,
+    archive_years,
+    resolve_last_year,
+)
 from firms_client.summary import ATTRIBUTION, TYPE_NAMES, summarize
 
 if TYPE_CHECKING:
@@ -155,7 +161,7 @@ def require_map_key() -> str:
 
 
 def parse_bbox(values: Sequence[float] | None) -> BBox | None:
-    """``[west, south, east, north]`` in degrees as a :data:`BBox`; ``None`` stays ``None``.
+    """``[west, south, east, north]`` in degrees as a :class:`limen_common.BBox`, or ``None``.
 
     Raises :class:`ValueError` unless there are four numbers, west < east and
     south < north, inside the globe.
@@ -167,7 +173,7 @@ def parse_bbox(values: Sequence[float] | None) -> BBox | None:
     west, south, east, north = (float(v) for v in values)
     if not (-180 <= west < east <= 180 and -90 <= south < north <= 90):
         raise ValueError("bbox must be [west, south, east, north] in degrees, west < east")
-    return west, south, east, north
+    return BBox(west, south, east, north)
 
 
 def _type_counts(rows: Sequence[Hotspot]) -> dict[str, int]:
@@ -186,16 +192,19 @@ async def fire_history(
     first_year: int | None = None,
     last_year: int | None = None,
     bbox: Sequence[float] | None = None,
+    today: date | None = None,
 ) -> dict[str, Any]:
     """Detections and vegetation fires per year for a country, from the open archives.
 
     ``country`` is the English name as FIRMS writes it (Italy, Greece,
     United_States); ``bbox`` ([west, south, east, north]) looks at one region
     of it. The first call for a country downloads its years; later calls read
-    from disk. Years not published are listed in ``not_published``.
+    from disk. Years not published are listed in ``not_published``. The years
+    run up to ``last_year``, else the year before ``today``: pass one of them
+    (:class:`ValueError` without either; the library does not read the clock).
     """
     archive = _PRODUCTS[product]
-    last = last_year if last_year is not None else date.today().year - 1
+    last = resolve_last_year(last_year, today, "fire_history")
     first = max(first_year if first_year is not None else archive.first_year, archive.first_year)
     area = parse_bbox(bbox)
     years: dict[str, Any] = {}
@@ -257,20 +266,22 @@ async def area_digest(
     bbox: Sequence[float],
     *,
     map_key: str | None = None,
-    source: Source = "VIIRS_SNPP_NRT",
+    source: Source = "VIIRS_NOAA20_NRT",
     days: int = 1,
     start: date | None = None,
     end: date | None = None,
     top_events: int = 10,
     mask_country: str | None = None,
     land_cover: bool = False,
+    today: date | None = None,
 ) -> dict[str, Any]:
     """The digest of the area API over ``bbox``: the last ``days``, or ``start`` to ``end``.
 
     ``map_key`` defaults to :func:`require_map_key` (``FIRMS_MAP_KEY``).
     With ``mask_country``, rows without ``type`` get it from that country's
     static-source mask (built from its archives on first use, then cached),
-    so that industry and volcanoes drop out of the fires. With
+    so that industry and volcanoes drop out of the fires; the mask needs
+    ``today`` (:func:`~firms_client.fetch_static_mask`). With
     ``land_cover``, each of the largest events gets what burnt under it
     (:func:`~firms_client.classify_burning`, the ``landcover`` extra).
     """
@@ -289,7 +300,7 @@ async def area_digest(
         window = {"last_days": days}
     mask_info: dict[str, Any] | None = None
     if mask_country is not None:
-        mask = await fetch_static_mask(client, mask_country, retry=_RETRY)
+        mask = await fetch_static_mask(client, mask_country, retry=_RETRY, today=today)
         labelled = mask.label(rows)
         changed = Counter(
             TYPE_NAMES.get(after.detection_type, "unknown")
@@ -306,13 +317,13 @@ async def area_digest(
     radius = _radius("modis" if source.startswith("MODIS") else "viirs-snpp")
     digest = summarize(rows, top_events=top_events, radius_m=radius)
     if land_cover:
-        from firms_client.landcover import classify_burning
+        from firms_client.landcover import classify_burning_async
 
         events = cluster(select(rows), radius_m=radius)[:top_events]
         with _land(True) as land:
             assert land is not None
             for item, event in zip(digest["events"]["largest"], events, strict=True):
-                item["land"] = classify_burning(event, land).as_dict()
+                item["land"] = (await classify_burning_async(event, land)).as_dict()
     query = {"source": source, "bbox": area, **window, "mask_country": mask_country}
     if mask_info is not None:
         digest["caveats"] = [c for c in digest["caveats"] if "have no type" not in c] + [
@@ -334,11 +345,14 @@ async def season_digest(
     product: Product = "viirs-snpp",
     bbox: Sequence[float] | None = None,
     first_year: int | None = None,
+    today: date | None = None,
 ) -> dict[str, Any]:
     """Was this year (or this month of it) unusual? :func:`~firms_client.season_anomaly`, as JSON.
 
-    Fires against every other archive year: rank, percentile, a robust z-score
-    and a one-line description. A tool server names it ``season_anomaly``.
+    Fires against every other archive year, up to the year before ``today``
+    (required: the library does not read the clock): rank, percentile, a
+    robust z-score and a one-line description. A tool server names it
+    ``season_anomaly``.
     """
     area = parse_bbox(bbox)
     found = await season_anomaly(
@@ -350,6 +364,7 @@ async def season_digest(
         product=_PRODUCTS[product],
         first_year=first_year,
         retry=_RETRY,
+        today=today,
     )
     return {
         "query": {
@@ -515,19 +530,21 @@ async def trust_at(
     *,
     mask_country: str | None = None,
     land_cover: bool = True,
+    today: date | None = None,
 ) -> dict[str, Any]:
     """Facts: how far a detection at a place can be read as a vegetation fire, 0 to 1.
 
     :func:`firms_client.facts.place`. ``mask_country`` (e.g. Italy) checks the
     static-source mask (steelworks, flares, volcanoes; the first call downloads
-    the archives); ``land_cover`` reads the land within 500 m. With neither,
+    the archives, up to the year before ``today``, which it then needs);
+    ``land_cover`` reads the land within 500 m. With neither,
     the place is not measured (score null).
     """
     if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
         raise ValueError("latitude is -90 to 90, longitude -180 to 180")
     mask = None
     if mask_country is not None:
-        mask = await fetch_static_mask(client, mask_country, retry=_RETRY)
+        mask = await fetch_static_mask(client, mask_country, retry=_RETRY, today=today)
     with _land(land_cover) as land:
         return facts.place(latitude, longitude, mask=mask, land=land)
 

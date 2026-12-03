@@ -1,6 +1,6 @@
 """What burns in a country's fire events, by ESA WorldCover land cover.
 
-    uv run python docs/landcover_italy.py [COUNTRY] [YEAR] [SAMPLE] [DATA_DIR]
+    uv run python docs/landcover_italy.py [COUNTRY] [YEAR] [SAMPLE] [DATA_DIR] [bucket]
 
 Clusters the year's VIIRS fires into events, then classifies the largest
 100 and a random SAMPLE of the rest (default 300) as wildfire, crop
@@ -12,6 +12,11 @@ Last, what the ``other`` events of the sample are: how many hotspots, by
 day or by night, how strong (FRP), built-up or bare ground, and whether
 the static-source mask of the years before (``fetch_static_mask``, up to
 YEAR - 1) knows the place.
+
+WorldCover is read from the tiles in the data directory when there are
+some (``download_worldcover`` or ``firms init Italy --bbox 6,35,19,48``
+first: 23 tiles, 1.3 GB), else from ESA's bucket; ``bucket`` forces the
+bucket.
 """
 
 import asyncio
@@ -34,11 +39,13 @@ from firms_client import (
     fetch_static_mask,
     select,
 )
+from firms_client.landcover import WORLDCOVER_URL
 
 COUNTRY = sys.argv[1] if len(sys.argv) > 1 else "Italy"
 YEAR = int(sys.argv[2]) if len(sys.argv) > 2 else 2025
 SAMPLE = int(sys.argv[3]) if len(sys.argv) > 3 else 300
-DATA = Path(sys.argv[4]) if len(sys.argv) > 4 else None
+DATA = Path(sys.argv[4]) if len(sys.argv) > 4 and sys.argv[4] else None
+BUCKET = len(sys.argv) > 5 and sys.argv[5] == "bucket"
 
 
 async def load() -> tuple[list, StaticMask]:
@@ -66,7 +73,9 @@ by_month: dict[str, Counter] = defaultdict(Counter)
 frp: dict[str, float] = defaultdict(float)
 examples: dict[str, list] = defaultdict(list)
 others: list = []
-with WorldCover() as land:
+land_cover = WorldCover(WORLDCOVER_URL) if BUCKET else WorldCover.synced(DATA)
+print(f"WorldCover from {land_cover.source}")
+with land_cover as land:
     for group, chosen in (("largest", largest), ("sample", sampled)):
         for event in chosen:
             verdict = classify_burning(event, land)

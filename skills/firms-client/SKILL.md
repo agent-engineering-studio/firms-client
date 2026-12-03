@@ -22,10 +22,20 @@ pip install "firms-client[landcover]"            # + ESA WorldCover
 firms init Italy --bbox 6,35,19,48               # once: archives + WorldCover tiles, offline after
 ```
 
-The data go to `$DATA_ROOT/firms-client` (else `~/.cache/firms-client`).
+The data go to `$FIRMS_CLIENT_DATA_DIR` (or the older `FIRMS_DATA_DIR`),
+else `$DATA_ROOT/firms-client`, else `~/.cache/firms-client`.
 The archives need no key. The area API needs a free MAP_KEY in
 `FIRMS_MAP_KEY`, from the environment or `.env`. It is a secret: never
-write it into code, logs, notebooks or a URL you print.
+write it into code, logs, notebooks or a URL you print. The library keeps
+it out of its own errors and of the `httpx` log lines (`***`); use
+`redact(text)` on anything else that holds a URL.
+
+The library never reads the clock: pass `today=date.today()` (or
+`last_year=`) where a default means "last year" (`fetch_static_mask`,
+`season_anomaly`, `fire_history`, `season_digest`, `latest_archive`, the
+`mask_country` of `area_digest` and `trust_at`), `now=` to `sync`; without
+it they raise `ValueError`. Dates are UTC (`acq_date`); the day in Italy is
+`Hotspot.acq_date_local`. Retries: `retry=limen_common.http.RetryPolicy()`.
 
 ## Recipes
 
@@ -58,13 +68,23 @@ asyncio.run(main())
 ```
 
 - Where a detection can be trusted: `facts.place(lat, lon, mask=mask, land=land)`
-  or `trust(...)`; `mask = await fetch_static_mask(client, "Italy")`,
+  or `trust(...)` (`.common()`: a `limen_common.Reliability`);
+  `mask = await fetch_static_mask(client, "Italy", today=date.today())`,
   `with WorldCover.synced() as land: ...`.
 - What burnt: `classify_burning(event, land)`: `wildfire`, `crop_burning`,
-  `cropland_fire`, `mixed`, `other`, `unknown`. From the land, not the
-  cause: against EFFIS burnt areas, `wildfire` is right 94 % of the time,
-  but only 28 % of fires on farmland come out as a crop kind.
+  `cropland_fire`, `mixed`, `other`, `volcanic`, `unknown`. From the land,
+  not the cause: against EFFIS burnt areas, `wildfire` is right 94 % of
+  the time, but only 28 % of fires on farmland come out as a crop kind.
+  In async code `await classify_burning_async(event, land)`
+  (a thread). For many events, `await download_worldcover(bbox)` first and
+  read the local tiles: 400 Italian events took 36-42 s from the bucket and
+  2 s from local tiles (2026-12-03).
 - Per 1 km cell: `cell_stats(rows, LaeaGrid(), mask=mask, land=land)`.
+- A training table (cell x day): `build_training_set(select(rows,
+  vegetation_only=False), grid=LaeaGrid(size_m=10_000), start=…, end=…,
+  cells=footprint(rows, grid), mask=mask, missing=await missing_days(client))`,
+  then `write_training_csv(table, file)`. Rows with `observed=False` have
+  `fire` `None`: no data that day, not no fire. Clouds are not known.
 - For an assistant or a tool server, `firms_client.answers` has them one
   call per tool, on your client: `fires_in_area`, `event_facts`, `trust_at`,
   `detection_odds`, `check_answer`, the digests (`fire_history`,
@@ -80,7 +100,9 @@ asyncio.run(main())
    and volcanoes are really hot. Only the FIRMS `type` says what burnt, and
    `select()` uses it.
 3. **Near-real-time rows have no `type`.** Industry looks like fire there.
-   Label them with the static mask first: `select(mask.label(rows))`.
+   Label them with the static mask first: `select(mask.label(rows))`. A
+   country or a source with no archive history: `static_model().label(rows,
+   history=earlier_rows)`, a probability from the pixel and the fire-days.
 4. **No detection is not no fire.** FIRMS is presence-only: clouds, smoke
    and the overpass time hide fires. VIIRS saw 20 % of the Italian fires
    under 30 ha and 87 % of those of 300-1,000 ha (`seen(area_ha)`). Some
@@ -89,7 +111,10 @@ asyncio.run(main())
    not published, a place with no mask and no land, a cell on a static
    source). Never write it as 0, never fill it with 0 in a dataframe.
 6. **A lava flow outside the volcano mask is `type` 0.** Etna, February
-   2025: combine the land cover (bare rock) with the mask.
+   2025: 41 of 94 detections. `select()` drops what is within 8 km of the
+   summit of an active volcano (`near_volcano`, Smithsonian GVP list), and
+   `classify_burning` says `volcanic`. Vesuvius is not on the list: its
+   slopes burn as wildfires.
 7. **WorldCover reads pasture and fallow land as grassland.** Agricultural
    fires come out `mixed` or with a low cropland share (0.58-0.86 on fires
    EFFIS calls 90 % agricultural); wildfires never come out high.

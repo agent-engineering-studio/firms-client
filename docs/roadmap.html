@@ -33,7 +33,7 @@
       an LLM explaining numbers that code has already computed.
     </p>
     <div class="callout">
-      <p><strong>Shipped:</strong> the foundations (v0.3), the AI-ready layer (v0.4) and the static-source mask and anomalies (v0.5). Everything marked <span class="tag hi">✓ shipped</span> below is on <code>main</code>, with tests and measured on the real Italian archives. Also shipped (v1.0): grounded alert bulletins, crop burning vs wildfire by land cover. Next: training sets for fire-risk models.</p>
+      <p><strong>Shipped:</strong> the foundations (v0.3), the AI-ready layer (v0.4) and the static-source mask and anomalies (v0.5). Everything marked <span class="tag hi">✓ shipped</span> below is on <code>main</code>, with tests and measured on the real Italian archives. Also shipped (v1.0): grounded alert bulletins, crop burning vs wildfire by land cover, training sets for fire-risk models.</p>
     </div>
     <ul class="toc">
       <li><a href="#principles">Principles</a></li>
@@ -63,8 +63,8 @@
     <div class="phases">
       <div class="phase"><span class="v">v0.3</span><h3>Foundations</h3><ul><li>✅ opt-in retries for 429 / 5xx</li><li>✅ area API over long date ranges</li><li>✅ keep every CSV column</li><li>✅ <code>firms</code> command line</li></ul></div>
       <div class="phase"><span class="v">v0.4</span><h3>AI-ready</h3><ul><li>✅ <code>summarize()</code>: compact stats for LLMs</li><li>✅ fire events (spatio-temporal clusters)</li><li>✅ answers for assistants (<code>firms_client.answers</code>)</li><li>✅ <code>llms.txt</code> (on this site)</li></ul></div>
-      <div class="phase"><span class="v">v0.5</span><h3>Learned filters</h3><ul><li>✅ static-source mask from the archives</li><li>✅ anomaly vs the historical baseline</li><li><code>type</code> classifier for new sources</li></ul></div>
-      <div class="phase"><span class="v">v1.0</span><h3>Answers</h3><ul><li>✅ grounded alert bulletins</li><li>✅ crop burning vs wildfire, with land cover</li><li>training sets for fire-risk models</li></ul></div>
+      <div class="phase"><span class="v">v0.5</span><h3>Learned filters</h3><ul><li>✅ static-source mask from the archives</li><li>✅ anomaly vs the historical baseline</li><li>✅ <code>type</code> classifier for new sources</li></ul></div>
+      <div class="phase"><span class="v">v1.0</span><h3>Answers</h3><ul><li>✅ grounded alert bulletins</li><li>✅ crop burning vs wildfire, with land cover</li><li>✅ training sets for fire-risk models</li></ul></div>
     </div>
   </section>
 
@@ -171,13 +171,14 @@ fires = select(mask.label(live))  <span class="c"># NRT rows get the type of the
 
     <div class="feature" id="classifier">
       <h3>🎯 A <code>type</code> classifier for new sources</h3>
-      <div class="meta"><span class="tag ai">ML</span><span class="tag">next</span><span class="tag">large</span><span class="tag">extra: <code>[ml]</code></span></div>
+      <div class="meta"><span class="tag ai">ML</span><span class="tag">done</span><span class="tag">large</span><span class="tag">core, no dependency</span></div>
       <p>The mask only knows places that were hot before. A new biogas plant or a new flare needs a model. A gradient-boosted classifier trained on the archives' labelled rows (millions across countries) with features from a single detection and its neighbourhood: FRP, the brightness bands, day/night, scan and track, fire-days of the cell so far, distance to the nearest known static source.</p>
       <ul>
         <li>trained offline per region, shipped as a small model file with a model card;</li>
         <li>validated on years and countries it never saw;</li>
         <li>outputs a probability, so <code>select()</code> can take a threshold instead of a hard rule.</li>
       </ul>
+      <p><strong>Done</strong> (<code>StaticModel</code>, <code>static_model()</code>): trained on Italy and Spain 2013-2022, tested on Greece and Portugal 2024-2025. With no archive year it finds 86.6% of the static detections at 88.1% precision, where the mask finds none; with one or more years it matches the mask (F1 within a point). The trees ship as a 58 KB JSON read in pure Python, so no <code>[ml]</code> extra was needed.</p>
     </div>
 
     <div class="feature" id="anomaly">
@@ -214,8 +215,12 @@ draft.grounded  <span class="c"># False if a number or a place is not in the fac
 
     <div class="feature" id="training">
       <h3>🧪 Training sets for fire-risk models</h3>
-      <div class="meta"><span class="tag ai">dataset</span><span class="tag">v1.0</span><span class="tag">medium</span></div>
-      <p>Researchers train fire-risk and burnt-area models on FIRMS. <code>build_training_set(country, years, grid_km)</code> produces a gridded, daily table of fire / no-fire with static sources removed, ready to join with weather (ERA5) and vegetation (NDVI). It handles the presence-only trap explicitly: absences are flagged as "not observed" when the overpass was cloudy or missing, not silently set to zero.</p>
+      <div class="meta"><span class="tag ai">dataset</span><span class="tag">v1.0</span><span class="tag">medium</span><span class="tag hi">✓ shipped</span></div>
+      <p>Researchers train fire-risk and burnt-area models on FIRMS. <code>build_training_set(rows, grid=, start=, end=, cells=, mask=, missing=)</code> produces a gridded, daily table (<code>cell_id, lat, lon, date, fire, detections, frp_mw_sum, observed</code>) with static sources removed, ready to join with weather (ERA5) and vegetation (NDVI); the join and the model stay the user's. It handles the presence-only trap explicitly: a cell-day is <em>observed</em> only when the product has data that day (FIRMS's own missing-data table) and passes over that latitude every day; otherwise <code>fire</code> is empty, never a silent 0. Clouds are not known: FIRMS publishes no cloud mask.</p>
+<pre><code>table = build_training_set(fires, grid=LaeaGrid(size_m=<span class="s">10_000</span>), start=start, end=end,
+                           cells=footprint(rows, grid), mask=mask, missing=<span class="k">await</span> missing_days(client))
+write_training_csv(table, out)  <span class="c"># streamed, standard library only</span></code></pre>
+      <p>Italy 2012-2025 on 10 km cells: 2,932 cells × 5,114 days = 15.0 million rows; fire 0.71%, no fire 98.2%, not observed 1.06% (54 days with no S-NPP data). <code>firms training-set</code> does the same from a shell.</p>
     </div>
 
     <div class="feature" id="llms-txt">
@@ -239,14 +244,14 @@ draft.grounded  <span class="c"># False if a number or a place is not in the fac
           <tr><td><a href="#anomaly">Anomaly vs baseline</a></td><td>★★</td><td>small</td><td>archives</td><td>core ✅</td></tr>
           <tr><td><a href="#retries">Retries</a>, <a href="#windows">windows</a>, <a href="#columns">columns</a></td><td>★★</td><td>small</td><td>—</td><td>core ✅</td></tr>
           <tr><td><a href="#cli">CLI</a></td><td>★★</td><td>medium</td><td>—</td><td>core (script) ✅</td></tr>
-          <tr><td><a href="#classifier"><code>type</code> classifier</a></td><td>★★</td><td>large</td><td>columns, mask</td><td><code>[ml]</code> extra</td></tr>
+          <tr><td><a href="#classifier"><code>type</code> classifier</a></td><td>★★</td><td>large</td><td>columns, mask</td><td>core ✅</td></tr>
           <tr><td><a href="#bulletins">Bulletins</a></td><td>★★</td><td>medium</td><td>events, mask, anomaly</td><td>core + extra <code>[claude]</code> ✅</td></tr>
-          <tr><td><a href="#training">Training sets</a></td><td>★★</td><td>medium</td><td>mask, events</td><td><code>[ml]</code> extra</td></tr>
+          <tr><td><a href="#training">Training sets</a></td><td>★★</td><td>medium</td><td>mask, events</td><td>core ✅</td></tr>
           <tr><td><a href="#landcover">Crop vs wildfire</a></td><td>★</td><td>large</td><td>events, land cover</td><td>extra <code>[landcover]</code> ✅</td></tr>
         </tbody>
       </table>
     </div>
-    <p>Done in this order: <strong>columns → events → static mask → summarize → answers for assistants</strong>. firms-client now answers the question it was built for, "is something burning in my area right now?", without the steelworks, and an agent can ask it in plain words. Then the bulletins. Next: <strong>training sets → classifier</strong>.</p>
+    <p>Done in this order: <strong>columns → events → static mask → summarize → answers for assistants</strong>. firms-client now answers the question it was built for, "is something burning in my area right now?", without the steelworks, and an agent can ask it in plain words. Then the bulletins and the training sets. Next: <strong>the classifier</strong>.</p>
   </section>
 
   <section id="risks">

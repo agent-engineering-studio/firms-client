@@ -81,7 +81,7 @@ def test_area_needs_a_key(
     assert "MAP_KEY" in capsys.readouterr().err
     monkeypatch.setenv(ENV_MAP_KEY, "KEY")
     assert main(["area", "--bbox", "6,36,19,47.6", "--days", "3"], transport=TRANSPORT) == 0
-    assert CALLS[-1].endswith("/KEY/VIIRS_SNPP_NRT/6,36,19,47.6/3")
+    assert CALLS[-1].endswith("/KEY/VIIRS_NOAA20_NRT/6,36,19,47.6/3")
 
 
 def test_area_date_and_range(capsys: pytest.CaptureFixture[str]) -> None:
@@ -314,3 +314,67 @@ def test_init_fails_when_a_file_fails(capsys: pytest.CaptureFixture[str]) -> Non
     assert "failed viirs-snpp_2024_Italy.csv" in capsys.readouterr().out
     with pytest.raises(SystemExit):
         main(["init", "Italy", "--years", "twenty"], transport=broken)
+
+
+def test_a_bbox_upside_down_is_refused(capsys: pytest.CaptureFixture[str]) -> None:
+    with pytest.raises(SystemExit):
+        main(["area", "--key", "KEY", "--bbox", "19,36,6,47.6"], transport=TRANSPORT)
+    assert "west <= east" in capsys.readouterr().err
+
+
+def training_handler(request: httpx.Request) -> httpx.Response:
+    if "missing_data" in str(request.url):
+        return httpx.Response(200, content=(FIXTURES / "missing_data.json").read_bytes())
+    return handler(request)
+
+
+def test_training_set_streams_a_daily_table(
+    capsys: pytest.CaptureFixture[str], tmp_path: Path
+) -> None:
+    transport = httpx.MockTransport(training_handler)
+    assert main(["training-set", "Italy", "2025", "--size-km", "50"], transport=transport) == 0
+    captured = capsys.readouterr()
+    lines = captured.out.splitlines()
+    assert lines[0] == "cell_id,lat,lon,date,fire,detections,frp_mw_sum,observed"
+    assert lines[1].startswith("50kmE") and ",2025-01-01," in lines[1]
+    assert "cells, 2025-01-01 to 2025-12-31:" in captured.err and "not observed" in captured.err
+    cells = int(captured.err.split()[1].replace(",", ""))
+    assert len(lines) == 1 + 365 * cells
+    out = tmp_path / "train.csv"
+    args = ["training-set", "Italy", "2025", "--bbox", "16,40,17,41", "--mask", "--out", str(out)]
+    assert main(args, transport=transport) == 0
+    assert capsys.readouterr().out == ""
+    assert out.read_text().startswith("cell_id,")
+
+
+def test_training_set_with_land_and_an_unpublished_year(
+    capsys: pytest.CaptureFixture[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    import firms_client.landcover as landcover
+
+    class Land:
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        @classmethod
+        def synced(cls, directory: object = None) -> Land:
+            return cls()
+
+        def __enter__(self) -> Land:
+            return self
+
+        def __exit__(self, *exc: object) -> None:
+            return None
+
+        def shares(self, latitude: float, longitude: float, radius_m: float) -> dict[int, float]:
+            return {10: 1.0}
+
+    monkeypatch.setattr(landcover, "WorldCover", Land)
+    transport = httpx.MockTransport(training_handler)
+    args = ["training-set", "Italy", "2025", "--size-km", "100", "--land"]
+    assert main(args, transport=transport) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert lines[0].endswith(",observed,kind")
+    assert any(line.endswith(",wildfire") for line in lines)
+    assert main(["training-set", "Italy", "2011"], transport=transport) == 1
+    assert "no viirs-snpp archive" in capsys.readouterr().err

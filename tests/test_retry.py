@@ -7,13 +7,14 @@ from typing import Any
 
 import httpx
 import pytest
+from limen_common.http import RetryPolicy as CommonRetryPolicy
 
 from firms_client import ENV_DATA_DIR, VIIRS_SNPP, RetryPolicy, download_archive, fetch_area
 from firms_client import retry as retry_module
 
 VIIRS = (Path(__file__).parent / "fixtures" / "viirs-snpp_2025_Italy_sample.csv").read_bytes()
 BBOX = (6.0, 36.0, 19.0, 47.6)
-FAST = RetryPolicy(attempts=3, backoff_s=1.0)
+FAST = CommonRetryPolicy(retries=2, backoff_s=1.0)
 
 
 @pytest.fixture(autouse=True)
@@ -56,14 +57,31 @@ def run[T](
     return asyncio.run(main())
 
 
-def test_delay_doubles_up_to_the_cap_and_honours_retry_after() -> None:
-    policy = RetryPolicy(backoff_s=1.0, max_backoff_s=5.0)
+def test_the_old_name_is_the_shared_policy_with_a_warning() -> None:
+    with pytest.warns(DeprecationWarning, match="limen_common.http.RetryPolicy"):
+        policy = RetryPolicy(backoff_s=1.0, max_backoff_s=5.0)
+    assert isinstance(policy, CommonRetryPolicy)
+    assert policy.retries == 3 and policy.attempts == 4  # the shared default (0.12: 3 tries)
+    assert [policy.wait(n) for n in range(4)] == [1.0, 2.0, 4.0, 5.0]
     assert [policy.delay(n) for n in range(4)] == [1.0, 2.0, 4.0, 5.0]
     assert policy.delay(0, "3") == 3.0
     assert policy.delay(0, "600") == 5.0
     assert policy.delay(1, "Wed, 21 Oct 2026 07:28:00 GMT") == 2.0
-    with pytest.raises(ValueError, match="attempts"):
-        RetryPolicy(attempts=0)
+    with pytest.warns(DeprecationWarning):
+        assert RetryPolicy(3).retries == 2 and RetryPolicy(retries=1).attempts == 2
+        with pytest.raises(ValueError, match="attempts"):
+            RetryPolicy(attempts=0)
+        with pytest.raises(TypeError, match="not both"):
+            RetryPolicy(attempts=2, retries=1)
+        with pytest.raises(ValueError, match="retries"):
+            RetryPolicy(retries=-1)
+
+
+def test_the_shared_policy_honours_retry_after() -> None:
+    policy = CommonRetryPolicy(backoff_s=1.0, max_backoff_s=5.0)
+    busy = httpx.Response(429, headers={"retry-after": "3"})
+    assert policy.wait(0, busy) == 3.0 and policy.should_retry(busy)
+    assert not policy.should_retry(httpx.Response(404))
 
 
 def test_the_area_api_is_retried_on_rate_limits_and_server_errors(no_waiting: list[float]) -> None:
@@ -93,7 +111,8 @@ def test_transport_errors_are_retried_unless_disabled() -> None:
     rows = run(transport, lambda c: fetch_area(c, "KEY", "VIIRS_SNPP_NRT", BBOX, retry=FAST))
     assert len(rows) == 24 and len(calls) == 3
 
-    strict = RetryPolicy(transport_errors=False)
+    with pytest.warns(DeprecationWarning):
+        strict = RetryPolicy(transport_errors=False)
     transport, calls = flaky(httpx.ConnectError)
     with pytest.raises(httpx.ConnectError):
         run(transport, lambda c: fetch_area(c, "KEY", "VIIRS_SNPP_NRT", BBOX, retry=strict))

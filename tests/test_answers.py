@@ -11,6 +11,7 @@ from typing import Any
 
 import httpx
 import pytest
+from limen_common import BBox
 
 from firms_client import ENV_DATA_DIR, ENV_MAP_KEY, FirmsError
 from firms_client import answers as m
@@ -81,9 +82,12 @@ def test_fire_history_counts_years_and_reports_gaps() -> None:
 
 
 def test_fire_history_defaults_to_the_whole_product_up_to_last_year() -> None:
-    h = run(lambda c: m.fire_history(c, "Italy", product="modis", first_year=1990))
+    today = date(2026, 12, 3)
+    h = run(lambda c: m.fire_history(c, "Italy", product="modis", first_year=1990, today=today))
     assert int(min(h["not_published"])) == 2000
-    assert int(max(h["not_published"])) == date.today().year - 1 or "2025" in h["years"]
+    assert int(max(h["not_published"])) == 2024 and "2025" in h["years"]
+    with pytest.raises(ValueError, match="does not read the clock"):
+        run(lambda c: m.fire_history(c, "Italy"))
 
 
 def test_archive_digest_is_small_and_queried() -> None:
@@ -163,7 +167,9 @@ def test_area_digest_with_a_static_mask() -> None:
     plain = asyncio.run(go())
     assert plain["by_type"]["unknown"] == 24 and "static_mask" not in plain
     assert any("have no type" in c for c in plain["caveats"])
-    masked = asyncio.run(go(mask_country="Italy"))
+    with pytest.raises(ValueError, match="fetch_static_mask needs last_year or today"):
+        asyncio.run(go(mask_country="Italy"))
+    masked = asyncio.run(go(mask_country="Italy", today=date(2026, 12, 3)))
     assert masked["query"]["mask_country"] == "Italy"
     assert masked["static_mask"]["years"] == [2024, 2025]
     relabelled = sum(masked["static_mask"]["relabelled"].values())
@@ -174,13 +180,16 @@ def test_area_digest_with_a_static_mask() -> None:
 
 
 def test_season_digest() -> None:
-    d = run(lambda c: m.season_digest(c, "Italy", 2025, first_year=2023, bbox=NORTH))
+    today = date(2026, 12, 3)
+    d = run(lambda c: m.season_digest(c, "Italy", 2025, first_year=2023, bbox=NORTH, today=today))
     assert d["of"] == 2 and d["query"]["bbox"] == tuple(NORTH) and d["attribution"]
     assert "description" in d and "not burnt area" in d["measure"]
-    month = run(lambda c: m.season_digest(c, "Italy", 2025, month=1))
+    month = run(lambda c: m.season_digest(c, "Italy", 2025, month=1, today=today))
     assert month["year"] == 2025 and month["query"]["month"] == 1
     with pytest.raises(ValueError, match="month"):
-        run(lambda c: m.season_digest(c, "Italy", 2025, month=13))
+        run(lambda c: m.season_digest(c, "Italy", 2025, month=13, today=today))
+    with pytest.raises(ValueError, match="season_anomaly needs last_year or today"):
+        run(lambda c: m.season_digest(c, "Italy", 2025))
 
 
 class _Land:
@@ -294,6 +303,8 @@ def test_answer_client_and_parse_bbox() -> None:
     assert asyncio.run(go())["years"]["2025"]["detections"] == 24
     assert m.parse_bbox(None) is None
     assert m.parse_bbox([6, 44, 14, 47.6]) == (6.0, 44.0, 14.0, 47.6)
+    box = m.parse_bbox([6, 44, 14, 47.6])
+    assert isinstance(box, BBox) and box.west == 6.0 and box.north == 47.6
 
 
 def test_detection_odds_and_check_answer() -> None:
@@ -319,7 +330,11 @@ def test_the_facts_need_a_box_and_a_published_year() -> None:
 
 
 def test_trust_at_with_a_static_mask() -> None:
-    found = run(lambda c: m.trust_at(c, 45.97, 10.28, mask_country="Italy", land_cover=False))
+    found = run(
+        lambda c: m.trust_at(
+            c, 45.97, 10.28, mask_country="Italy", land_cover=False, today=date(2026, 12, 3)
+        )
+    )
     assert found["measured"] is True
 
 

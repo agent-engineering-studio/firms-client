@@ -100,3 +100,20 @@ def test_seen_refuses_what_it_cannot_answer() -> None:
         seen(-1)
     with pytest.raises(ValueError, match="period"):
         seen(10, period="2000-2001")
+
+
+def test_common_is_the_shared_reliability() -> None:
+    from limen_common import Level
+    from limen_common import Reliability as Common
+
+    clear = trust(41.5, 16.0, mask=steelworks()).common()
+    assert isinstance(clear, Common) and clear.measured and clear.score == 1.0
+    assert clear.level == Level.GOOD
+    static = trust(40.515, 17.195, mask=steelworks()).common()
+    assert static.score == 0.0 and static.level == Level.POOR
+    assert static.reasons == ("static land source: 545 fire-days over 14 years in the archives",)
+    mixed = trust(41.0, 16.0, land=Land({40: 0.3, 30: 0.5, 50: 0.2})).common()
+    assert mixed.score == MIXED_LAND and mixed.level == Level.POOR
+    nothing = trust(41.0, 16.0).common()
+    assert not nothing.measured and nothing.score is None and nothing.level == Level.NONE
+    assert nothing.reasons == ("not measured: no static mask and no land cover here",)

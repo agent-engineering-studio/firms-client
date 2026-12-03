@@ -8,10 +8,15 @@ year before TEST_YEAR. The TEST_YEAR archive is then stripped of its
 compared with what FIRMS really said. Archives are fetched once into
 DATA_DIR (default: the firms-client data directory, ``$DATA_ROOT/firms-client``).
 
+Rows near an active volcano are labelled by a rule that is not learnt
+(``firms_client.volcanoes``): FIRMS types part of a lava flow ``0``, so
+there the truth itself is in doubt. They are counted, and shown apart.
+
 It also prints what the mask costs (the time ``build_static_mask`` takes on
 the rows already read, and the size of the JSON ``StaticMask.save`` writes)
 and, for the type-0 detections it masks, which rule masked them: a
-``labelled`` cell, a ``persistent`` cell, or a static neighbour.
+``labelled`` cell, a ``persistent`` cell, the ``volcanic`` rule, or a
+static neighbour.
 """
 
 import asyncio
@@ -23,11 +28,11 @@ from dataclasses import replace
 from pathlib import Path
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client import (
     VIIRS_SNPP,
     Hotspot,
-    RetryPolicy,
     build_static_mask,
     cluster,
     fetch_archive,
@@ -86,16 +91,21 @@ print(f"  precision:                   {caught:,} / {flagged:,} = {pct(caught, f
 print(f"  type 0 masked:               {masked_veg:,} / {veg_true:,} = {pct(masked_veg, veg_true)}")
 
 
-def rule(h: Hotspot) -> str:
+def masked_by(h: Hotspot) -> str:
     """Which rule masked a detection: its own cell's reason, or a neighbour."""
+    found = mask.verdict(h)
+    if found is not None and found.reason == "volcanic":
+        return "volcanic"
     own = mask.cells.get(mask.cell_of(h.latitude, h.longitude))
     return own.reason if own is not None else "neighbour"
 
 
-by_rule = Counter(
-    rule(h) for h, t, p in zip(stripped, truth, predicted, strict=True) if t == 0 and p is not None
+by_reason = Counter(
+    masked_by(h)
+    for h, t, p in zip(stripped, truth, predicted, strict=True)
+    if t == 0 and p is not None
 )
-print(f"  type 0 masked, by rule:      {dict(by_rule.most_common())}")
+print(f"  type 0 masked, by rule:      {dict(by_reason.most_common())}")
 # A cell where FIRMS itself types other detections 1-3 is a known site: its
 # type-0 detections are FIRMS's own inconsistency more than a missed fire.
 sites = {
@@ -107,6 +117,16 @@ at_sites = sum(
     if t == 0 and p is not None and mask.cell_of(h.latitude, h.longitude) in sites
 )
 print(f"  of them where FIRMS types other detections 1-3: {pct(at_sites, masked_veg)}")
+# The volcanic rule is not learnt: rows within MaskRules.volcano_km of an active volcano.
+rule = [(v := mask.verdict(h)) is not None and v.reason == "volcanic" for h in stripped]
+by_rule = Counter(t for t, r in zip(truth, rule, strict=True) if r)
+learnt_caught = caught - sum(n for t, n in by_rule.items() if t in (1, 2, 3))
+learnt_flagged = flagged - sum(by_rule.values())
+print(f"  by the volcanic rule:        {sum(by_rule.values()):,} rows, FIRMS types {dict(by_rule)}")
+print(
+    f"  precision, learnt cells:     {learnt_caught:,} / {learnt_flagged:,} = "
+    f"{pct(learnt_caught, learnt_flagged)}"
+)
 
 real = select(test)
 without = select(stripped)

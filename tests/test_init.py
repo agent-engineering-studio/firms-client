@@ -6,13 +6,14 @@ from typing import Any
 
 import httpx
 import pytest
+from limen_common.http import RetryPolicy
 
 from firms_client import (
     MODIS,
     VIIRS_SNPP,
     InitReport,
-    RetryPolicy,
     WorldCover,
+    download_worldcover,
     download_worldcover_tile,
     init,
     worldcover_tiles,
@@ -129,3 +130,84 @@ def test_one_tile_alone(tmp_path: Path) -> None:
 
     land, sea = asyncio.run(go())
     assert land is not None and land.read_bytes() == TIFF and sea is None
+
+
+def tiles(service: Service, directory: Path | None, bbox: Any, **kwargs: Any) -> InitReport:
+    async def go() -> InitReport:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(service)) as client:
+            return await download_worldcover(bbox, directory, client=client, **kwargs)
+
+    return asyncio.run(go())
+
+
+def test_download_worldcover_fetches_the_tiles_of_a_box_once(tmp_path: Path) -> None:
+    box = (9.5, 40.5, 13.5, 42.5)  # N39E009, N39E012, N42E009 (sea here), N42E012
+    service = Service()
+    report = tiles(service, tmp_path, box)
+    assert report.ok and report.directory == str(tmp_path)
+    assert report.downloaded == [
+        "ESA_WorldCover_10m_2021_v200_N39E009_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N39E012_Map.tif",
+        "ESA_WorldCover_10m_2021_v200_N42E012_Map.tif",
+    ]
+    assert report.missing == [f"ESA_WorldCover_10m_2021_v200_{SEA}_Map.tif"]  # not an error
+    folder = tmp_path / "worldcover" / "v200" / "2021" / "map"
+    assert sorted(p.name for p in folder.iterdir()) == report.downloaded  # no .part left
+    assert WorldCover.local(tmp_path) is not None
+
+    again = Service()
+    second = tiles(again, tmp_path, box)
+    assert second.downloaded == [] and second.skipped == report.downloaded
+    assert again.calls == [WorldCover().tile(43.0, 10.0)]  # the sea tile alone is asked again
+
+
+def test_download_worldcover_records_a_failure_and_resumes(tmp_path: Path) -> None:
+    box = (9.5, 40.5, 13.5, 41.5)
+    report = tiles(Service(broken="N39E009"), tmp_path, box)
+    assert list(report.failed) == ["ESA_WorldCover_10m_2021_v200_N39E009_Map.tif"]
+    assert report.downloaded == ["ESA_WorldCover_10m_2021_v200_N39E012_Map.tif"]
+    assert not list(tmp_path.rglob("*.part"))
+    resumed = tiles(Service(), tmp_path, box)
+    assert resumed.ok and resumed.downloaded == ["ESA_WorldCover_10m_2021_v200_N39E009_Map.tif"]
+
+
+def test_download_worldcover_year_default_client_and_bad_input(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    service = Service()
+    real = httpx.AsyncClient
+
+    def client(**kwargs: Any) -> httpx.AsyncClient:
+        return real(transport=httpx.MockTransport(service), **kwargs)
+
+    monkeypatch.setattr(httpx, "AsyncClient", client)
+    monkeypatch.setenv("DATA_ROOT", str(tmp_path))
+    report = asyncio.run(download_worldcover((12.5, 37.5, 13.0, 38.0), year=2020))
+    assert report.downloaded == ["ESA_WorldCover_10m_2020_v100_N36E012_Map.tif"]
+    assert service.calls[0].endswith("/v100/2020/map/ESA_WorldCover_10m_2020_v100_N36E012_Map.tif")
+    assert (tmp_path / "firms-client" / "worldcover" / "v100" / "2020" / "map").is_dir()
+    with pytest.raises(ValueError, match="west < east"):
+        asyncio.run(download_worldcover((13.0, 37.0, 12.0, 38.0), tmp_path))
+    with pytest.raises(ValueError, match="2020"):
+        asyncio.run(download_worldcover((12.0, 37.0, 13.0, 38.0), tmp_path, year=2019))
+
+
+def test_a_tile_there_is_not_asked_and_a_busy_bucket_is_retried_if_asked(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def sleep(seconds: float) -> None:
+        return None
+
+    monkeypatch.setattr(retry_module, "_sleep", sleep)
+    box = (12.5, 37.5, 13.0, 38.0)
+    busy = Service(busy=1)
+    report = tiles(busy, tmp_path, box, retry=RetryPolicy())
+    assert report.downloaded == ["ESA_WorldCover_10m_2021_v200_N36E012_Map.tif"]
+    assert len(busy.calls) == 2  # 503, then the tile
+
+    async def again(service: Service) -> Path | None:
+        async with httpx.AsyncClient(transport=httpx.MockTransport(service)) as client:
+            return await download_worldcover_tile(client, WorldCover().tile(37.5, 12.5), tmp_path)
+
+    idle = Service()
+    assert asyncio.run(again(idle)) is not None and idle.calls == []

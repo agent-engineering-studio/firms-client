@@ -8,8 +8,12 @@ there afterwards: they are static, and a national VIIRS year is a few MB.
 Downloads are streamed to a ``.part`` file and renamed when complete, so a
 file that exists is whole. The area API is near-real-time and never cached.
 
-Every fetch takes an optional :class:`~firms_client.retry.RetryPolicy`;
+Every fetch takes an optional :class:`limen_common.http.RetryPolicy`;
 without one, a request is made once.
+
+The area API carries the MAP_KEY in its URL: an error of :func:`fetch_area`
+leaves it without the key (:mod:`firms_client.redaction`), in its message and
+in the URL of its request.
 """
 
 from __future__ import annotations
@@ -19,12 +23,17 @@ from datetime import date
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from limen_common import data_dir
+from limen_common.http import RetryPolicy
+from limen_common.paths import env_name
+
 from firms_client.errors import FirmsError
 from firms_client.hotspots import Hotspot, is_hotspot_csv, parse_csv
-from firms_client.retry import RetryableStatusError, RetryPolicy, retryable, with_retries
+from firms_client.redaction import redacting, remember
+from firms_client.retry import RetryableStatusError, retryable, with_retries
 from firms_client.sources import (
     ArchiveProduct,
-    BBox,
+    BoxLike,
     archive_filename,
     archive_url,
     area_url,
@@ -41,6 +50,9 @@ ENV_DATA_ROOT = "DATA_ROOT"
 ENV_DATA_DIR = "FIRMS_DATA_DIR"
 #: The folder of ``DATA_ROOT`` this library owns.
 DATA_ROOT_FOLDER = "firms-client"
+#: The name every Limen library reads for its own folder (:func:`limen_common.data_dir`):
+#: ``FIRMS_CLIENT_DATA_DIR``.
+ENV_DATA_DIR_COMMON = env_name(DATA_ROOT_FOLDER)
 #: The environment variable the MAP_KEY is read from (:func:`map_key_from_env`).
 ENV_MAP_KEY = "FIRMS_MAP_KEY"
 
@@ -54,21 +66,27 @@ def default_directory() -> Path:
     them), each read from the environment, else from the ``.env`` file of
     the current directory:
 
-    * ``FIRMS_DATA_DIR``: this library's own directory (kept for
-      compatibility);
+    * ``FIRMS_CLIENT_DATA_DIR``: this library's own directory, under the
+      name every Limen library reads (:func:`limen_common.data_dir`);
+    * ``FIRMS_DATA_DIR``: the same, under the name of firms-client 0.12 and
+      before, kept;
     * ``DATA_ROOT``: the data root shared by the agent-engineering-studio
       libraries; this one uses ``$DATA_ROOT/firms-client``;
     * else ``firms-client`` in the user cache (``$XDG_CACHE_HOME``, or
-      ``~/.cache``).
+      ``~/.cache``): this library's own last resort, kept so that a folder
+      filled before keeps being read (``limen_common.data_dir`` would say
+      ``./data/firms-client``).
 
+    The first three are the rule of :func:`limen_common.data_dir`.
     Archives, the static mask, WorldCover and ``sync.json`` all live in it.
     """
-    configured = _setting(ENV_DATA_DIR)
-    if configured:
-        return Path(configured).expanduser()
-    root = _setting(ENV_DATA_ROOT)
-    if root:
-        return Path(root).expanduser() / DATA_ROOT_FOLDER
+    found = {
+        name: value for name in (ENV_DATA_DIR_COMMON, ENV_DATA_ROOT) if (value := _setting(name))
+    }
+    if ENV_DATA_DIR_COMMON not in found and (legacy := _setting(ENV_DATA_DIR)):
+        found[ENV_DATA_DIR_COMMON] = legacy
+    if found:
+        return data_dir(DATA_ROOT_FOLDER, environ=found).expanduser()
     cache = os.environ.get("XDG_CACHE_HOME", "").strip() or "~/.cache"
     return Path(cache).expanduser() / DATA_ROOT_FOLDER
 
@@ -88,7 +106,11 @@ def env_file_value(name: str, path: Path | None = None) -> str | None:
     Plain ``NAME=value`` lines; ``export``, quotes and ``#`` comments are
     understood. The environment is not changed.
     """
-    path = path or Path.cwd() / ".env"
+    if path is None:
+        try:
+            path = Path.cwd() / ".env"
+        except FileNotFoundError:  # the current directory was removed
+            return None
     if not path.is_file():
         return None
     for line in path.read_text(encoding="utf-8").splitlines():
@@ -198,7 +220,7 @@ async def fetch_area(
     client: httpx.AsyncClient,
     map_key: str,
     source: str,
-    bbox: BBox,
+    bbox: BoxLike,
     *,
     days: int = 1,
     on_date: date | None = None,
@@ -209,7 +231,7 @@ async def fetch_area(
     Without ``on_date``, the last ``days`` days up to today; with it, the
     ``days`` days starting on ``on_date`` (1 to 5).
     """
-    url = area_url(map_key, source, bbox, days=days, on_date=on_date)
+    url = area_url(remember(map_key), source, bbox, days=days, on_date=on_date)
 
     async def attempt(final: bool) -> httpx.Response:
         response = await client.get(url)
@@ -217,10 +239,11 @@ async def fetch_area(
             raise RetryableStatusError(response)
         return response
 
-    response = await with_retries(retry, attempt)
-    error = area_error(response.status_code, response.text)
-    if error is not None:
-        raise FirmsError(error)
+    with redacting(map_key):
+        response = await with_retries(retry, attempt)
+        error = area_error(response.status_code, response.text)
+        if error is not None:
+            raise FirmsError(error)
     return parse_csv(response.text)
 
 
@@ -228,7 +251,7 @@ async def fetch_area_range(
     client: httpx.AsyncClient,
     map_key: str,
     source: str,
-    bbox: BBox,
+    bbox: BoxLike,
     start: date,
     end: date,
     *,
@@ -237,7 +260,8 @@ async def fetch_area_range(
     """Detections from ``start`` to ``end`` (both included), in 5-day requests.
 
     The windows are fetched one after the other, to stay gentle with the
-    MAP_KEY's transaction limit; pass a ``retry`` policy for long ranges.
+    MAP_KEY's transaction limit (two transactions per day of the range, of
+    5,000 per 10 minutes); pass a ``retry`` policy for long ranges.
     Use an ``*_SP`` source for anything older than a few months.
     """
     out: list[Hotspot] = []

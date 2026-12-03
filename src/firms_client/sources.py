@@ -18,9 +18,11 @@ key from https://firms.modaps.eosdis.nasa.gov/api/map_key/::
 
 ``days`` is 1 to 5. Without a date it is the last ``days`` days up to
 today; with a date it runs **forward** from it: ``DATE .. DATE + days - 1``.
-The ``*_SP`` sources are standard processing, months behind but complete.
+The ``*_SP`` sources are standard processing, months behind but complete,
+and carry ``type``; the ``*_NRT`` sources do not (checked on 2026-12-03).
 A bad key or source is HTTP 400 with plain text (``Invalid MAP_KEY.``).
-A key allows 5,000 transactions per 10 minutes.
+A key allows 5,000 transactions per 10 minutes, and a request costs two for
+each day asked, whatever the bbox (a 5-day request: 10).
 """
 
 from __future__ import annotations
@@ -29,6 +31,8 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from pathlib import PurePath
+
+from limen_common import BBox as BBox
 
 ARCHIVE_BASE = "https://firms.modaps.eosdis.nasa.gov/data/country"
 AREA_API_BASE = "https://firms.modaps.eosdis.nasa.gov/api/area/csv"
@@ -42,8 +46,11 @@ SP_SOURCES = ("VIIRS_SNPP_SP", "VIIRS_NOAA20_SP", "VIIRS_NOAA21_SP", "MODIS_SP")
 #: The most days the area API returns in one request.
 MAX_AREA_DAYS = 5
 
-#: (west, south, east, north), degrees.
-BBox = tuple[float, float, float, float]
+#: A box (west, south, east, north) in WGS84 degrees: a plain 4-tuple, or the
+#: :class:`limen_common.BBox` every Limen library shares (:data:`BBox`, a named
+#: tuple: ``west``, ``south``, ``east``, ``north``). Every function here takes
+#: either; the ones that make a box return a ``BBox``.
+BoxLike = BBox | tuple[float, float, float, float]
 
 
 @dataclass(frozen=True, slots=True)
@@ -84,14 +91,32 @@ def archive_years(product: ArchiveProduct, *, until: int, first: int | None = No
     return list(range(start, until + 1))
 
 
-def last_archive_year(today: date | None = None) -> int:
-    """The last year worth asking the archives for: last year.
+def last_archive_year(today: date) -> int:
+    """The last year worth asking the archives for: the year before ``today``.
 
     The current year is not in the country archives; the area API covers it.
     FIRMS may publish last year late: :func:`~firms_client.latest_archive`
-    asks the service what is really there.
+    asks the service what is really there. ``today`` is yours to pass: the
+    library does not read the clock.
     """
-    return (today or date.today()).year - 1
+    return today.year - 1
+
+
+def resolve_last_year(last_year: int | None, today: date | None, what: str) -> int:
+    """``last_year``, else :func:`last_archive_year` of ``today``.
+
+    :class:`ValueError` when both are ``None``: the library does not read the
+    clock, so a default of "last year" needs the day it is said on. ``what``
+    names the function in the message.
+    """
+    if last_year is not None:
+        return last_year
+    if today is None:
+        raise ValueError(
+            f"{what} needs last_year or today (e.g. today=date.today()): "
+            "firms-client does not read the clock"
+        )
+    return last_archive_year(today)
 
 
 def archive_years_complete(wanted: Iterable[int], found: Iterable[int]) -> bool:
@@ -118,7 +143,7 @@ def archive_product_of(filename: str) -> ArchiveProduct | None:
 def area_url(
     map_key: str,
     source: str,
-    bbox: BBox,
+    bbox: BoxLike,
     *,
     days: int = 1,
     on_date: date | None = None,

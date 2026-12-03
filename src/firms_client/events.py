@@ -65,7 +65,7 @@ class FireEvent:
             end=rows[-1].acq_date,
             latitude=sum(lats) / len(lats),
             longitude=sum(lons) / len(lons),
-            bbox=(min(lons), min(lats), max(lons), max(lats)),
+            bbox=BBox(min(lons), min(lats), max(lons), max(lats)),
             peak_frp_mw=max(frp) if frp else None,
             total_frp_mw=sum(frp),
             overpasses=len({(h.acq_date, h.acq_time, h.satellite) for h in rows}),

@@ -15,8 +15,9 @@ path would, in advance, and running it again costs nothing.
   (:func:`~firms_client.landcover.save_worldcover`; the ``landcover`` extra).
 
 It writes ``sync.json`` in the data directory: what is there, and when it
-was synced. The current year is not in the archives; the near-real-time
-area API covers it and is never cached.
+was synced (the ``now`` you pass: the library does not read the clock).
+The current year is not in the archives; the near-real-time area API covers
+it and is never cached.
 """
 
 from __future__ import annotations
@@ -24,21 +25,21 @@ from __future__ import annotations
 import asyncio
 import json
 from dataclasses import asdict, dataclass, field
-from datetime import UTC, datetime
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy
 
 from firms_client.client import default_directory, download_archive
 from firms_client.mask import fetch_static_mask, static_mask_filename
-from firms_client.retry import RetryPolicy
 from firms_client.sources import (
     VIIRS_SNPP,
     ArchiveProduct,
-    BBox,
+    BoxLike,
     archive_years,
-    last_archive_year,
+    resolve_last_year,
 )
 
 #: The manifest :func:`sync` writes in the data directory.
@@ -56,8 +57,9 @@ class SyncReport:
     mask: str | None = None
     mask_cells: int = 0
     worldcover: list[str] = field(default_factory=list)
-    worldcover_bbox: BBox | None = None
-    synced: str = ""
+    worldcover_bbox: BoxLike | None = None
+    #: When it was synced (ISO 8601, the ``now`` given to :func:`sync`); ``None`` if not said.
+    synced: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         """JSON-ready."""
@@ -71,13 +73,26 @@ async def sync(
     products: tuple[ArchiveProduct, ...] = (VIIRS_SNPP,),
     first_year: int | None = None,
     last_year: int | None = None,
-    worldcover: BBox | None = None,
+    worldcover: BoxLike | None = None,
     directory: Path | None = None,
     retry: RetryPolicy | None = None,
+    now: datetime | None = None,
 ) -> SyncReport:
-    """Download what the library would read lazily, now; see the module."""
+    """Download what the library would read lazily, now; see the module.
+
+    ``now`` is when this runs (e.g. ``datetime.now(UTC)``): the archives go up
+    to the year before it, unless ``last_year`` says otherwise, and the
+    manifest records it as ``synced``. Pass ``last_year`` or ``now``:
+    :class:`ValueError` without either, since the library does not read the
+    clock.
+    """
     folder = directory or default_directory()
-    last = last_year if last_year is not None else last_archive_year()
+    if last_year is None and now is None:
+        raise ValueError(
+            "sync needs last_year or now (e.g. now=datetime.now(UTC)): "
+            "firms-client does not read the clock"
+        )
+    last = resolve_last_year(last_year, now.date() if now else None, "sync")
     report = SyncReport(country=country, directory=str(folder))
     for product in products:
         for year in archive_years(product, until=last):
@@ -104,7 +119,7 @@ async def sync(
         files = await asyncio.to_thread(save_worldcover, worldcover, folder)
         report.worldcover = [str(f) for f in files]
         report.worldcover_bbox = worldcover
-    report.synced = datetime.now(UTC).isoformat(timespec="seconds")
+    report.synced = now.isoformat(timespec="seconds") if now is not None else None
     folder.mkdir(parents=True, exist_ok=True)
     (folder / MANIFEST).write_text(json.dumps(report.as_dict(), indent=2) + "\n")
     return report

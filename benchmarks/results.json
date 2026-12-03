@@ -85,18 +85,18 @@
       "status": "false-fire",
       "check": "with the archive's type: no vegetation fire",
       "kind": "kept",
-      "measured": 0.436,
+      "measured": 0.0,
       "expected": "share kept ≤ 0.05",
-      "pass": false
+      "pass": true
     },
     {
       "case": "etna",
       "status": "false-fire",
       "check": "type hidden, with the mask: no vegetation fire",
       "kind": "kept",
-      "measured": 0.149,
+      "measured": 0.0,
       "expected": "share kept ≤ 0.05",
-      "pass": false
+      "pass": true
     },
     {
       "case": "etna",

@@ -44,6 +44,7 @@ from pathlib import Path
 from typing import Any
 
 import httpx
+from limen_common.http import RetryPolicy
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.gzip import GZipMiddleware
@@ -56,7 +57,6 @@ from firms_client import (
     VIIRS_SNPP,
     FirmsError,
     Hotspot,
-    RetryPolicy,
     StaticMask,
     WorldCover,
     anomaly,
@@ -142,7 +142,7 @@ def settings_from_env(env: Mapping[str, str] | None = None) -> Settings:
     env = os.environ if env is None else env
     lat = _float(env, "FIRMS_UI_LAT", DEFAULT_PLACE[0], -60.0, 80.0)
     lon = _float(env, "FIRMS_UI_LON", DEFAULT_PLACE[1], -180.0, 180.0)
-    source = env.get("FIRMS_UI_NRT_SOURCE", "").strip() or "VIIRS_SNPP_NRT"
+    source = env.get("FIRMS_UI_NRT_SOURCE", "").strip() or "VIIRS_NOAA20_NRT"
     if source not in NRT_SOURCES:
         raise ValueError(f"FIRMS_UI_NRT_SOURCE must be one of {', '.join(NRT_SOURCES)}")
     return Settings(
@@ -216,7 +216,11 @@ class Api:
                     store.years[year] = within(rows, s.box)
             if store.years:
                 store.mask = await fetch_static_mask(
-                    self.client, s.country, directory=s.directory, retry=self.retry
+                    self.client,
+                    s.country,
+                    directory=s.directory,
+                    retry=self.retry,
+                    today=date.today(),
                 )
             store.state = "ready"
             log.info("archives ready: %d years in the area", len(store.years))

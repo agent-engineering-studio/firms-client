@@ -23,6 +23,7 @@ classifiers = [
 ]
 dependencies = [
     "httpx>=0.27",
+    "limen-common[http]>=0.1.1,<0.2",
 ]
 
 [project.scripts]
@@ -60,6 +61,12 @@ docs = [
 demo = [
     "starlette>=0.46",
     "uvicorn>=0.34",
+]
+# Training the static-source model (tools/train_static_model.py); inference
+# needs none of it: the trees ship as JSON, read in pure Python.
+ml = [
+    "numpy>=2.0",
+    "scikit-learn>=1.5",
 ]
 # The notebooks (notebooks/), and JupyterLab in the notebook container.
 examples = [

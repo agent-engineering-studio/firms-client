@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from firms_client.events import FireEvent
 from firms_client.summary import ATTRIBUTION, TYPE_NAMES
+from firms_client.volcanoes import VOLCANO_RADIUS_KM, near_volcano
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -44,7 +45,12 @@ if TYPE_CHECKING:
 
 _EARTH_RADIUS_KM = 6371.0088
 _COMPASS = ("N", "NE", "E", "SE", "S", "SW", "W", "NW")
-_NUMBER = re.compile(r"(?<![\w.])[-+]?\d[\d,.']*")
+# A number: digits with "," "." "'" or a no-break space before a group of three.
+_NUMBER = re.compile(r"(?<![\w.])[-+\u2212]?\d(?:[\d,.']|[\u00a0\u202f](?=\d{3}))*")
+_CLOCK = re.compile(r"(\d{1,2})[.:](\d{2})")
+_DMY = re.compile(r"(\d{1,2})\.(\d{1,2})\.(\d{4}|\d{2})")
+# '25 for 2025, not 3'308
+_SHORT_YEAR = re.compile(r"(?<!\w)['\u2019](\d{2})\b")
 
 #: The JSON schema the writer must answer with.
 BULLETIN_SCHEMA: dict[str, Any] = {
@@ -69,19 +75,25 @@ You receive the facts as JSON. Write in the language given by "language".
 
 - headline: one line, under 15 words: what, where, when.
 - body: 3 to 5 sentences. Where it burns relative to the nearest places
-  (distance and direction as given), since when, how intense (fire
+  (distance and direction as given; "direction" is where the fire is,
+  seen from the place: {"name": "Enna", "distance_km": 12.0, "direction":
+  "SE"} reads "12 km south-east of Enna"), since when, how intense (fire
   radiative power, MW), how many satellite overpasses saw it, whether it
-  is unusual for the season if an anomaly is given, and on what land
-  (forest, shrubland, cropland) if land_cover is given.
+  is unusual for the season if a season is given (of what season.of
+  says, and of no other area), and on what land (forest, shrubland,
+  cropland) if land_cover is given.
 - key_facts: 3 to 6 short items, each one fact.
 - places_mentioned: every place name you used, exactly as in the facts.
 - caveats: what the operator must keep in mind, from the facts' caveats.
 
 Use only numbers and place names that are in the facts. You may round a
-number, but do not compute new ones (no sums, no areas, no percentages that
-are not given). Do not guess the cause of the fire, wind, people at risk or
-damage: the facts do not say. If a static-source verdict is given, say
-plainly that the place is a known industrial site or volcano.
+number, and write a share (0 to 1) as a percentage, but do not compute new
+ones (no sums, no areas, no other percentages). Do not guess the cause of
+the fire, wind, people at risk or damage: the facts do not say. If a
+static-source verdict is given, say plainly that the place is a known
+industrial site or volcano. If a volcano is given, say plainly that the
+event is near an active volcano: its heat may be lava or a vent, not a
+vegetation fire.
 """
 
 
@@ -145,8 +157,18 @@ def bulletin_facts(
     source: str | None = None,
     region: str | None = None,
     nearest: int = 3,
+    season_of: str | None = None,
+    volcano_km: float | None = VOLCANO_RADIUS_KM,
 ) -> dict[str, Any]:
-    """Everything a bulletin may say about ``event``, as JSON-ready facts."""
+    """Everything a bulletin may say about ``event``, as JSON-ready facts.
+
+    ``season_of`` says what ``anomaly`` counts ("vegetation-fire detections
+    in Italy in July"): without it a model tends to give a national count
+    to the region of the event.
+
+    ``volcano`` is the active volcano within ``volcano_km`` of part of the
+    event (:mod:`firms_client.volcanoes`), or ``None``.
+    """
     first, last = event.hotspots[0], event.hotspots[-1]
     facts: dict[str, Any] = {
         "event": {
@@ -161,7 +183,8 @@ def bulletin_facts(
         "source": source,
         "nearest_places": nearest_places(event.latitude, event.longitude, places, k=nearest),
         "static_source": None,
-        "season": anomaly.as_dict() if anomaly is not None else None,
+        "volcano": None,
+        "season": {**anomaly.as_dict(), "of": season_of} if anomaly is not None else None,
         "land_cover": burning.as_dict() if burning is not None else None,
         "caveats": [
             "Satellite detections of heat, not ground observations; confirm on the ground.",
@@ -176,11 +199,24 @@ def bulletin_facts(
             "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the "
             "detections, not observed: fields and forests may have changed since."
         )
+    if volcano_km is not None:
+        near = [near_volcano(h.latitude, h.longitude, radius_km=volcano_km) for h in event.hotspots]
+        close = [n for n in near if n is not None]
+        if close:
+            nearest_one = min(close, key=lambda n: n.distance_km)
+            facts["volcano"] = {
+                **nearest_one.as_dict(),
+                "share_of_event": round(len(close) / len(near), 2),
+            }
+            facts["caveats"].append(
+                f"Part of this event is near an active volcano ({nearest_one.volcano.name}): "
+                "lava flows and vents are hot, and are not vegetation fires."
+            )
     if mask is not None:
         verdicts = [mask.verdict(h) for h in event.hotspots]
         found = [v for v in verdicts if v is not None]
         if found:
-            top = max(found, key=lambda v: v.fire_days)
+            top = max(found, key=lambda v: v.fire_days or 0)
             facts["static_source"] = {
                 "type": TYPE_NAMES.get(top.detection_type, "static_land_source"),
                 "reason": top.reason,
@@ -232,17 +268,27 @@ def check_grounding(draft: dict[str, Any], facts: dict[str, Any]) -> list[str]:
     if problems:
         return problems
     known = _numbers_in(facts)
+    moments = _moments_in(facts)
     text = " ".join([draft["headline"], draft["body"], *draft["key_facts"]])
+    text = _SHORT_YEAR.sub(r"20\1", text)
     for token in _NUMBER.findall(text):
+        if _is_moment(token, moments):
+            continue
+        if _DMY.fullmatch(token):  # a date, but not one of the facts
+            problems.append(f"number '{token}' is not in the facts")
+            continue
         value = _to_number(token)
         if value is not None and not _matches(value, known):
-            problems.append(f"number {token!r} is not in the facts")
+            problems.append(f"number '{token}' is not in the facts")
     names = {p["name"] for p in facts.get("nearest_places", [])}
     region = facts.get("region")
     if region:
         names.add(region)
+    season = facts.get("season") or {}
+    written = season.get("of") or ""  # "detections in all of Italy in July"
     for name in draft["places_mentioned"]:
-        if name not in names:
+        said = bool(name.strip()) and re.search(rf"\b{re.escape(name)}\b", written) is not None
+        if name not in names and not said:
             problems.append(f"place {name!r} is not in the facts")
     return problems
 
@@ -363,10 +409,38 @@ def _numbers_in(value: Any) -> list[float]:
     return out
 
 
+def _moments_in(value: Any) -> set[datetime]:
+    """The dates and times written in the facts' strings (``2025-07-22T11:23Z``)."""
+    if isinstance(value, str):
+        try:
+            return {datetime.fromisoformat(value.replace("Z", "+00:00"))}
+        except ValueError:
+            return set()
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, Sequence):
+        return {m for item in value for m in _moments_in(item)}
+    return set()
+
+
+def _is_moment(token: str, moments: set[datetime]) -> bool:
+    """``11.23`` or ``11:23`` (a time), ``22.07.2025`` (a date) of the facts."""
+    if clock := _CLOCK.fullmatch(token):
+        hour, minute = int(clock[1]), int(clock[2])
+        return any(m.hour == hour and m.minute == minute for m in moments)
+    if day := _DMY.fullmatch(token):
+        d, mo, y = int(day[1]), int(day[2]), int(day[3])
+        y += 2000 if y < 100 else 0
+        return any((m.year, m.month, m.day) == (y, mo, d) for m in moments)
+    return False
+
+
 def _to_number(token: str) -> float | None:
-    """``"1,945.67"``, ``"1.945,67"``, ``"421"``, ``"3'308"`` → a float; dates → ``None``."""
-    token = token.strip("+").rstrip(".,")
-    if token.count("-") or re.fullmatch(r"\d{4}-\d{2}-\d{2}.*", token):
+    """``"1,945.67"``, ``"1.945,67"``, ``"3'308"``, ``"-0,4"`` → a float; dates → ``None``."""
+    token = token.replace("\u2212", "-").replace("\u00a0", "").replace("\u202f", "")
+    sign = -1.0 if token.startswith("-") else 1.0
+    token = token.lstrip("+-").rstrip(".,")
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}.*", token):
         return None
     digits = token.replace("'", "")
     if "," in digits and "." in digits:
@@ -378,21 +452,34 @@ def _to_number(token: str) -> float | None:
     elif digits.count(".") > 1 or re.fullmatch(r"\d{1,3}(\.\d{3})+", digits):
         digits = digits.replace(".", "")
     try:
-        return float(digits)
+        return sign * float(digits)
     except ValueError:
         return None
 
 
+def _round_half_up(value: float, digits: int) -> float:
+    scale = 10.0**digits
+    return math.floor(value * scale + 0.5 + 1e-9) / scale
+
+
 def _matches(value: float, known: Sequence[float]) -> bool:
-    """A number in the text is grounded if it is a fact, or a fact rounded."""
-    for fact in known:
-        if value == fact:
-            return True
-        for digits in (0, 1, 2):
-            if round(fact, digits) == value:
+    """A number in the text is grounded if it is a fact, or a fact rounded.
+
+    The sign is not checked (``robust z -0.4`` may be written "0.4 below");
+    a share from 0 to 1 may be written as a percentage (0.463 as "46%").
+    """
+    value = abs(value)
+    for raw in known:
+        fact = abs(raw)
+        forms = (fact, fact * 100) if 0 < fact <= 1 else (fact,)
+        for form in forms:
+            if value == form:
                 return True
-        if abs(fact) >= 100:  # "about 1,900 MW" for 1,945.67
-            magnitude = 10 ** (len(str(int(abs(fact)))) - 2)
+            for digits in (0, 1, 2):
+                if value in (round(form, digits), _round_half_up(form, digits)):
+                    return True
+        if fact >= 100:  # "about 1,900 MW" for 1,945.67
+            magnitude = 10 ** (len(str(int(fact))) - 2)
             if round(fact / magnitude) * magnitude == value:
                 return True
     return False

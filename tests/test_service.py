@@ -91,7 +91,15 @@ def test_latest_archive_walks_back_to_the_last_published_year() -> None:
         return httpx.Response(404)
 
     assert run(handler, lambda c: latest_archive(c, VIIRS_SNPP, "Italy", until=2026)) == 2024
-    assert run(lambda r: httpx.Response(404), lambda c: latest_archive(c, MODIS, "Italy")) is None
+    assert (
+        run(
+            lambda r: httpx.Response(404),
+            lambda c: latest_archive(c, MODIS, "Italy", today=date(2026, 12, 3)),
+        )
+        is None
+    )
+    with pytest.raises(ValueError, match="does not read the clock"):
+        run(lambda r: httpx.Response(404), lambda c: latest_archive(c, MODIS, "Italy"))
     with pytest.raises(httpx.HTTPStatusError):
         run(lambda r: httpx.Response(500), lambda c: latest_archive(c, MODIS, "Italy", until=2020))
 
@@ -181,7 +189,8 @@ def test_the_shared_data_root_gives_this_library_its_folder(
 
 
 def test_a_busy_service_is_tried_again(monkeypatch: pytest.MonkeyPatch) -> None:
-    from firms_client import RetryPolicy
+    from limen_common.http import RetryPolicy
+
     from firms_client import retry as retry_module
 
     async def sleep(seconds: float) -> None:

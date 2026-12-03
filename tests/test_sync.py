@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -30,15 +31,20 @@ def run(**kwargs: Any) -> Any:
 
 
 def test_sync_downloads_archives_builds_the_mask_and_writes_a_manifest(tmp_path: Path) -> None:
-    report = run(first_year=2023, last_year=2025, directory=tmp_path)
+    now = datetime(2026, 12, 3, 9, 30, tzinfo=UTC)
+    report = run(first_year=2023, directory=tmp_path, now=now)
     assert report.archives == {"viirs-snpp": [2024, 2025]}
     assert report.missing == {"viirs-snpp": [2023]}
     assert report.mask == str(tmp_path / "static-mask_viirs-snpp_Italy_2023-2025.json")
     assert Path(report.mask).exists() and report.worldcover == []
     manifest = json.loads((tmp_path / MANIFEST).read_text())
-    assert manifest["archives"] == {"viirs-snpp": [2024, 2025]} and manifest["synced"]
+    assert manifest["archives"] == {"viirs-snpp": [2024, 2025]}
+    assert manifest["synced"] == "2026-12-03T09:30:00+00:00"
     again = run(first_year=2023, last_year=2025, directory=tmp_path)
     assert again.archives == report.archives and again.mask_cells == report.mask_cells
+    assert again.synced is None  # no now given: when is not said, not made up
+    with pytest.raises(ValueError, match="sync needs last_year or now"):
+        run(first_year=2023, directory=tmp_path)
 
 
 def test_sync_without_viirs_builds_no_mask(tmp_path: Path) -> None:

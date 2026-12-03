@@ -55,8 +55,14 @@ def test_distance_and_bearing() -> None:
 def test_facts_carry_the_event_places_season_and_caveats() -> None:
     season = anomaly({2023: 10, 2024: 20, 2025: 30}, 2025)
     facts = bulletin_facts(
-        event(), places=PLACES, anomaly=season, source="VIIRS_SNPP_NRT", region="Sicily"
+        event(),
+        places=PLACES,
+        anomaly=season,
+        source="VIIRS_SNPP_NRT",
+        region="Sicily",
+        season_of="vegetation-fire detections in Italy in July",
     )
+    assert facts["season"]["of"] == "vegetation-fire detections in Italy in July"
     e = facts["event"]
     assert e["hotspots"] == 3 and e["peak_frp_mw"] == 94.51 and e["overpasses"] == 3
     assert e["first_seen_utc"] == "2025-07-22T11:23Z" and e["last_seen_utc"] == "2025-07-23T01:24Z"
@@ -123,8 +129,51 @@ def test_number_formats() -> None:
     assert _to_number("1.945") == 1945
     assert _to_number("1,945") == 1945
     assert _to_number("3'308") == 3308
-    assert _to_number("2025-07-22") is None and _to_number("-3") is None
+    assert _to_number("2025-07-22") is None
+    assert _to_number("-3") == -3 and _to_number("\u22120,4") == -0.4
+    assert _to_number("1\u202f249") == 1249 and _to_number("1\u00a0249,4") == 1249.4
     assert _to_number("1.2.3,4.5") is None
+
+
+def test_grounding_takes_the_places_of_the_season_scope() -> None:
+    f = facts()
+    f["season"]["of"] = "vegetation-fire detections in all of Italy in July"
+    draft = {**GOOD, "places_mentioned": ["Caltanissetta", "Italy"]}
+    assert check_grounding(draft, f) == []
+    stray = {**GOOD, "places_mentioned": ["Ital", "", "Corleone"]}
+    assert check_grounding(stray, f) == [
+        "place 'Ital' is not in the facts",
+        "place '' is not in the facts",
+        "place 'Corleone' is not in the facts",
+    ]
+
+
+def test_grounding_reads_shares_as_percentages() -> None:
+    """Found live (#24): every first-draft problem of Opus 5.5 was a share as a percentage."""
+    f = {**facts(), "land_cover": {"grassland": 0.463, "shrubland": 0.065, "tree_cover": 0.285}}
+    ok = {**GOOD, "body": "Prateria 46%, arbusteto 6,5%, bosco circa 29% (46,3%)."}
+    assert check_grounding(ok, f) == []
+    assert check_grounding({**GOOD, "body": "Prateria 47%."}, f) == [
+        "number '47' is not in the facts"
+    ]
+
+
+def test_grounding_reads_times_dates_and_years_in_other_formats() -> None:
+    ok = {
+        **GOOD,
+        "body": "Visto il 22.07.2025 alle 11.23 UTC, l'ultima volta il 23/07 alle 1:24 "
+        "(luglio '25), il 1° di 3 anni; robust z \u22121,2 o -1.2.",
+    }
+    f = facts()
+    f["season"]["robust_z"] = -1.22
+    assert check_grounding(ok, f) == []
+    bad = {**GOOD, "body": "Visto il 21.07.2025 alle 11.25 UTC, nel '21; 1\u202f350 MW."}
+    assert check_grounding(bad, f) == [
+        "number '21.07.2025' is not in the facts",
+        "number '11.25' is not in the facts",
+        "number '2021' is not in the facts",
+        "number '1\u202f350' is not in the facts",
+    ]
 
 
 def test_draft_retries_once_with_the_problems_then_gives_up() -> None:
