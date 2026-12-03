@@ -137,6 +137,13 @@ from firms_client.sources import (
     area_windows,
     last_archive_year,
 )
+from firms_client.static_model import (
+    STATIC_FEATURES,
+    StaticFeatures,
+    StaticModel,
+    static_features,
+    static_model,
+)
 from firms_client.summary import ATTRIBUTION, TYPE_NAMES, summarize
 from firms_client.sync import SyncReport, sync
 from firms_client.training import (
@@ -169,6 +176,7 @@ __all__ = [
     "OFFSHORE",
     "RELIABLE_FROM",
     "SP_SOURCES",
+    "STATIC_FEATURES",
     "STATIC_LAND_SOURCE",
     "TRAINING_COLUMNS",
     "TYPE_NAMES",
@@ -203,7 +211,9 @@ __all__ = [
     "Reliability",
     "RetryPolicy",
     "Seen",
+    "StaticFeatures",
     "StaticMask",
+    "StaticModel",
     "SyncReport",
     "TrainingBalance",
     "WorldCover",
@@ -280,8 +290,10 @@ __all__ = [
     "season_digest",
     "seen",
     "select",
+    "static_features",
     "static_mask_filename",
     "static_mask_from_archives",
+    "static_model",
     "summarize",
     "sync",
     "to_csv",

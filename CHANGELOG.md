@@ -8,6 +8,29 @@ All notable changes to this project are documented here. The format follows
 
 ### Added
 
+- `firms_client.static_model` (#13): the probability that a VIIRS detection
+  is a static source (industry, flare, offshore), for places the static
+  mask has no history of. `static_model()` → `StaticModel` with
+  `probabilities(rows, *, history=(), mask=None)` (`None` for MODIS rows)
+  and `label(rows, *, history, mask, threshold, overwrite, spare_frp_mw)`
+  (`type` 2 from the threshold, default 0.5, then `select()` drops it);
+  `static_features()`, `StaticFeatures`, `STATIC_FEATURES`. Features: FRP,
+  I4 brightness, I4 - I5, day/night, scan, track, the fire-days of the
+  0.01° cell and of its neighbours before the row's day, the distance to
+  the nearest static cell of a mask. Gradient-boosted trees (scikit-learn
+  `HistGradientBoostingClassifier`, 120 trees) trained on Italy and Spain
+  2013-2022, `type` 2-3 against `type` 0, volcanoes (`type` 1) left out;
+  shipped as `data/static_model.json` (58 KB) with its model card
+  (`data/static_model.md`), evaluated in pure Python: no new dependency and
+  no extra. Tested on Greece and Portugal 2024-2025: with no archive year
+  it finds 86.6% of the static detections at 88.1% precision, where the
+  mask finds none; with 1 to 13 years it matches the mask (pooled static F1
+  0.931 against 0.930 at one year, 0.907 against 0.904 with all years).
+- `tools/train_static_model.py`: trains the model, checks the exported trees
+  against scikit-learn (max difference 2.1e-07), measures it against the
+  mask and writes the model card and `tools/static_model_results.json`.
+  Its dependencies (numpy, scikit-learn) are the `ml` dependency group,
+  never installed with the package.
 - `build_training_set(rows, *, grid, start, end, bbox | cells, mask, missing, land)`
   (#12): a gridded daily table, one row per cell per day, with `cell_id`,
   `lat`, `lon`, `date`, `fire`, `detections`, `frp_mw_sum`, `observed`, and

@@ -1,0 +1,2834 @@
+{
+ "threshold": 0.5,
+ "parity_max_abs": 2.136448384870704e-07,
+ "test": [
+  {
+   "country": "Greece",
+   "year": 2024,
+   "history_years": 0,
+   "rows": 4630,
+   "mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.868,
+     "recall": 1.0,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 611,
+     "tn": 4019
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8872,
+     "recall": 0.8625,
+     "f1": 0.8747,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9792,
+     "recall": 0.9833,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 527,
+     "fp": 67,
+     "fn": 84,
+     "tn": 3952
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8872,
+     "recall": 0.8625,
+     "f1": 0.8747,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9792,
+     "recall": 0.9833,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 527,
+     "fp": 67,
+     "fn": 84,
+     "tn": 3952
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8872,
+     "recall": 0.8625,
+     "f1": 0.8747,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9792,
+     "recall": 0.9833,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 527,
+     "fp": 67,
+     "fn": 84,
+     "tn": 3952
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.8872,
+     "recall": 0.8625,
+     "f1": 0.8747,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9792,
+     "recall": 0.9833,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 527,
+     "fp": 67,
+     "fn": 84,
+     "tn": 3952
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2024,
+   "history_years": 1,
+   "rows": 4630,
+   "mask": {
+    "static": {
+     "precision": 0.9159,
+     "recall": 0.9444,
+     "f1": 0.9299,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9915,
+     "recall": 0.9868,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 577,
+     "fp": 53,
+     "fn": 34,
+     "tn": 3966
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9342,
+     "recall": 0.9296,
+     "f1": 0.9319,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9893,
+     "recall": 0.99,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 568,
+     "fp": 40,
+     "fn": 43,
+     "tn": 3979
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.9105,
+     "recall": 0.9493,
+     "f1": 0.9295,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9922,
+     "recall": 0.9858,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 580,
+     "fp": 57,
+     "fn": 31,
+     "tn": 3962
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9342,
+     "recall": 0.9296,
+     "f1": 0.9319,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9893,
+     "recall": 0.99,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 568,
+     "fp": 40,
+     "fn": 43,
+     "tn": 3979
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.4286,
+     "recall": 0.0882,
+     "f1": 0.1463,
+     "n": 34
+    },
+    "vegetation": {
+     "precision": 0.9922,
+     "recall": 0.999,
+     "n": 3966
+    },
+    "counts": {
+     "tp": 3,
+     "fp": 4,
+     "fn": 31,
+     "tn": 3962
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2024,
+   "history_years": 2,
+   "rows": 4630,
+   "mask": {
+    "static": {
+     "precision": 0.9226,
+     "recall": 0.9165,
+     "f1": 0.9195,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9873,
+     "recall": 0.9883,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 560,
+     "fp": 47,
+     "fn": 51,
+     "tn": 3972
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9414,
+     "recall": 0.9198,
+     "f1": 0.9305,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9879,
+     "recall": 0.9913,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 562,
+     "fp": 35,
+     "fn": 49,
+     "tn": 3984
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.9201,
+     "recall": 0.9231,
+     "f1": 0.9216,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9883,
+     "recall": 0.9878,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 564,
+     "fp": 49,
+     "fn": 47,
+     "tn": 3970
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9414,
+     "recall": 0.9198,
+     "f1": 0.9305,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9879,
+     "recall": 0.9913,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 562,
+     "fp": 35,
+     "fn": 49,
+     "tn": 3984
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.6667,
+     "recall": 0.0784,
+     "f1": 0.1403,
+     "n": 51
+    },
+    "vegetation": {
+     "precision": 0.9883,
+     "recall": 0.9995,
+     "n": 3972
+    },
+    "counts": {
+     "tp": 4,
+     "fp": 2,
+     "fn": 47,
+     "tn": 3970
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2024,
+   "history_years": 3,
+   "rows": 4630,
+   "mask": {
+    "static": {
+     "precision": 0.9211,
+     "recall": 0.9165,
+     "f1": 0.9188,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9873,
+     "recall": 0.9881,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 560,
+     "fp": 48,
+     "fn": 51,
+     "tn": 3971
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9414,
+     "recall": 0.9198,
+     "f1": 0.9305,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9879,
+     "recall": 0.9913,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 562,
+     "fp": 35,
+     "fn": 49,
+     "tn": 3984
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.9186,
+     "recall": 0.9231,
+     "f1": 0.9208,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9883,
+     "recall": 0.9876,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 564,
+     "fp": 50,
+     "fn": 47,
+     "tn": 3969
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9414,
+     "recall": 0.9198,
+     "f1": 0.9305,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9879,
+     "recall": 0.9913,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 562,
+     "fp": 35,
+     "fn": 49,
+     "tn": 3984
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.6667,
+     "recall": 0.0784,
+     "f1": 0.1403,
+     "n": 51
+    },
+    "vegetation": {
+     "precision": 0.9883,
+     "recall": 0.9995,
+     "n": 3971
+    },
+    "counts": {
+     "tp": 4,
+     "fp": 2,
+     "fn": 47,
+     "tn": 3969
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2024,
+   "history_years": 5,
+   "rows": 4630,
+   "mask": {
+    "static": {
+     "precision": 0.8839,
+     "recall": 0.9345,
+     "f1": 0.9085,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.99,
+     "recall": 0.9813,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 571,
+     "fp": 75,
+     "fn": 40,
+     "tn": 3944
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9013,
+     "recall": 0.9411,
+     "f1": 0.9208,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.991,
+     "recall": 0.9843,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 575,
+     "fp": 63,
+     "fn": 36,
+     "tn": 3956
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.878,
+     "recall": 0.9427,
+     "f1": 0.9092,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9912,
+     "recall": 0.9801,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 576,
+     "fp": 80,
+     "fn": 35,
+     "tn": 3939
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9013,
+     "recall": 0.9411,
+     "f1": 0.9208,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.991,
+     "recall": 0.9843,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 575,
+     "fp": 63,
+     "fn": 36,
+     "tn": 3956
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.5,
+     "recall": 0.125,
+     "f1": 0.2,
+     "n": 40
+    },
+    "vegetation": {
+     "precision": 0.9912,
+     "recall": 0.9987,
+     "n": 3944
+    },
+    "counts": {
+     "tp": 5,
+     "fp": 5,
+     "fn": 35,
+     "tn": 3939
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2024,
+   "history_years": 8,
+   "rows": 4630,
+   "mask": {
+    "static": {
+     "precision": 0.8379,
+     "recall": 0.9558,
+     "f1": 0.893,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9931,
+     "recall": 0.9719,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 584,
+     "fp": 113,
+     "fn": 27,
+     "tn": 3906
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8454,
+     "recall": 0.9574,
+     "f1": 0.8979,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9934,
+     "recall": 0.9734,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 585,
+     "fp": 107,
+     "fn": 26,
+     "tn": 3912
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8296,
+     "recall": 0.964,
+     "f1": 0.8918,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9944,
+     "recall": 0.9699,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 589,
+     "fp": 121,
+     "fn": 22,
+     "tn": 3898
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8454,
+     "recall": 0.9574,
+     "f1": 0.8979,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9934,
+     "recall": 0.9734,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 585,
+     "fp": 107,
+     "fn": 26,
+     "tn": 3912
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.3846,
+     "recall": 0.1852,
+     "f1": 0.25,
+     "n": 27
+    },
+    "vegetation": {
+     "precision": 0.9944,
+     "recall": 0.998,
+     "n": 3906
+    },
+    "counts": {
+     "tp": 5,
+     "fp": 8,
+     "fn": 22,
+     "tn": 3898
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2024,
+   "history_years": 12,
+   "rows": 4630,
+   "mask": {
+    "static": {
+     "precision": 0.8352,
+     "recall": 0.9624,
+     "f1": 0.8943,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9941,
+     "recall": 0.9711,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 588,
+     "fp": 116,
+     "fn": 23,
+     "tn": 3903
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8385,
+     "recall": 0.9689,
+     "f1": 0.899,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9952,
+     "recall": 0.9716,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 592,
+     "fp": 114,
+     "fn": 19,
+     "tn": 3905
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8227,
+     "recall": 0.9722,
+     "f1": 0.8912,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9956,
+     "recall": 0.9682,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 594,
+     "fp": 128,
+     "fn": 17,
+     "tn": 3891
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8385,
+     "recall": 0.9689,
+     "f1": 0.899,
+     "n": 611
+    },
+    "vegetation": {
+     "precision": 0.9952,
+     "recall": 0.9716,
+     "n": 4019
+    },
+    "counts": {
+     "tp": 592,
+     "fp": 114,
+     "fn": 19,
+     "tn": 3905
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.3333,
+     "recall": 0.2609,
+     "f1": 0.2927,
+     "n": 23
+    },
+    "vegetation": {
+     "precision": 0.9956,
+     "recall": 0.9969,
+     "n": 3903
+    },
+    "counts": {
+     "tp": 6,
+     "fp": 12,
+     "fn": 17,
+     "tn": 3891
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2025,
+   "history_years": 0,
+   "rows": 4282,
+   "mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.8779,
+     "recall": 1.0,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 523,
+     "tn": 3759
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9108,
+     "recall": 0.8585,
+     "f1": 0.8839,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9805,
+     "recall": 0.9883,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 449,
+     "fp": 44,
+     "fn": 74,
+     "tn": 3715
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.9108,
+     "recall": 0.8585,
+     "f1": 0.8839,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9805,
+     "recall": 0.9883,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 449,
+     "fp": 44,
+     "fn": 74,
+     "tn": 3715
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9108,
+     "recall": 0.8585,
+     "f1": 0.8839,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9805,
+     "recall": 0.9883,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 449,
+     "fp": 44,
+     "fn": 74,
+     "tn": 3715
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.9108,
+     "recall": 0.8585,
+     "f1": 0.8839,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9805,
+     "recall": 0.9883,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 449,
+     "fp": 44,
+     "fn": 74,
+     "tn": 3715
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2025,
+   "history_years": 1,
+   "rows": 4282,
+   "mask": {
+    "static": {
+     "precision": 0.9014,
+     "recall": 0.9618,
+     "f1": 0.9306,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9946,
+     "recall": 0.9854,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 503,
+     "fp": 55,
+     "fn": 20,
+     "tn": 3704
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9208,
+     "recall": 0.956,
+     "f1": 0.9381,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9938,
+     "recall": 0.9886,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 500,
+     "fp": 43,
+     "fn": 23,
+     "tn": 3716
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.9014,
+     "recall": 0.9618,
+     "f1": 0.9306,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9946,
+     "recall": 0.9854,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 503,
+     "fp": 55,
+     "fn": 20,
+     "tn": 3704
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9208,
+     "recall": 0.956,
+     "f1": 0.9381,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9938,
+     "recall": 0.9886,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 500,
+     "fp": 43,
+     "fn": 23,
+     "tn": 3716
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 20
+    },
+    "vegetation": {
+     "precision": 0.9946,
+     "recall": 1.0,
+     "n": 3704
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 20,
+     "tn": 3704
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2025,
+   "history_years": 2,
+   "rows": 4282,
+   "mask": {
+    "static": {
+     "precision": 0.9122,
+     "recall": 0.9541,
+     "f1": 0.9327,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9936,
+     "recall": 0.9872,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 499,
+     "fp": 48,
+     "fn": 24,
+     "tn": 3711
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9142,
+     "recall": 0.9579,
+     "f1": 0.9355,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9941,
+     "recall": 0.9875,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 501,
+     "fp": 47,
+     "fn": 22,
+     "tn": 3712
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.9112,
+     "recall": 0.9618,
+     "f1": 0.9358,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9946,
+     "recall": 0.987,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 503,
+     "fp": 49,
+     "fn": 20,
+     "tn": 3710
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9142,
+     "recall": 0.9579,
+     "f1": 0.9355,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9941,
+     "recall": 0.9875,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 501,
+     "fp": 47,
+     "fn": 22,
+     "tn": 3712
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.8,
+     "recall": 0.1667,
+     "f1": 0.2759,
+     "n": 24
+    },
+    "vegetation": {
+     "precision": 0.9946,
+     "recall": 0.9997,
+     "n": 3711
+    },
+    "counts": {
+     "tp": 4,
+     "fp": 1,
+     "fn": 20,
+     "tn": 3710
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2025,
+   "history_years": 3,
+   "rows": 4282,
+   "mask": {
+    "static": {
+     "precision": 0.9154,
+     "recall": 0.9312,
+     "f1": 0.9232,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9904,
+     "recall": 0.988,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 487,
+     "fp": 45,
+     "fn": 36,
+     "tn": 3714
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9174,
+     "recall": 0.956,
+     "f1": 0.9363,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9938,
+     "recall": 0.988,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 500,
+     "fp": 45,
+     "fn": 23,
+     "tn": 3714
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.9159,
+     "recall": 0.9579,
+     "f1": 0.9364,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9941,
+     "recall": 0.9878,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 501,
+     "fp": 46,
+     "fn": 22,
+     "tn": 3713
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9174,
+     "recall": 0.956,
+     "f1": 0.9363,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9938,
+     "recall": 0.988,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 500,
+     "fp": 45,
+     "fn": 23,
+     "tn": 3714
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.9333,
+     "recall": 0.3889,
+     "f1": 0.549,
+     "n": 36
+    },
+    "vegetation": {
+     "precision": 0.9941,
+     "recall": 0.9997,
+     "n": 3714
+    },
+    "counts": {
+     "tp": 14,
+     "fp": 1,
+     "fn": 22,
+     "tn": 3713
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2025,
+   "history_years": 5,
+   "rows": 4282,
+   "mask": {
+    "static": {
+     "precision": 0.9207,
+     "recall": 0.9101,
+     "f1": 0.9154,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9875,
+     "recall": 0.9891,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 476,
+     "fp": 41,
+     "fn": 47,
+     "tn": 3718
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.9186,
+     "recall": 0.9273,
+     "f1": 0.9229,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9899,
+     "recall": 0.9886,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 485,
+     "fp": 43,
+     "fn": 38,
+     "tn": 3716
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.917,
+     "recall": 0.9293,
+     "f1": 0.9231,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9901,
+     "recall": 0.9883,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 486,
+     "fp": 44,
+     "fn": 37,
+     "tn": 3715
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.9186,
+     "recall": 0.9273,
+     "f1": 0.9229,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9899,
+     "recall": 0.9886,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 485,
+     "fp": 43,
+     "fn": 38,
+     "tn": 3716
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.7692,
+     "recall": 0.2128,
+     "f1": 0.3334,
+     "n": 47
+    },
+    "vegetation": {
+     "precision": 0.9901,
+     "recall": 0.9992,
+     "n": 3718
+    },
+    "counts": {
+     "tp": 10,
+     "fp": 3,
+     "fn": 37,
+     "tn": 3715
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2025,
+   "history_years": 8,
+   "rows": 4282,
+   "mask": {
+    "static": {
+     "precision": 0.8498,
+     "recall": 0.9522,
+     "f1": 0.8981,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9932,
+     "recall": 0.9766,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 498,
+     "fp": 88,
+     "fn": 25,
+     "tn": 3671
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8478,
+     "recall": 0.9694,
+     "f1": 0.9045,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9957,
+     "recall": 0.9758,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 507,
+     "fp": 91,
+     "fn": 16,
+     "tn": 3668
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8467,
+     "recall": 0.9713,
+     "f1": 0.9047,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9959,
+     "recall": 0.9755,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 508,
+     "fp": 92,
+     "fn": 15,
+     "tn": 3667
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8478,
+     "recall": 0.9694,
+     "f1": 0.9045,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9957,
+     "recall": 0.9758,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 507,
+     "fp": 91,
+     "fn": 16,
+     "tn": 3668
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.7143,
+     "recall": 0.4,
+     "f1": 0.5128,
+     "n": 25
+    },
+    "vegetation": {
+     "precision": 0.9959,
+     "recall": 0.9989,
+     "n": 3671
+    },
+    "counts": {
+     "tp": 10,
+     "fp": 4,
+     "fn": 15,
+     "tn": 3667
+    }
+   }
+  },
+  {
+   "country": "Greece",
+   "year": 2025,
+   "history_years": 13,
+   "rows": 4282,
+   "mask": {
+    "static": {
+     "precision": 0.8473,
+     "recall": 0.9656,
+     "f1": 0.9026,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9951,
+     "recall": 0.9758,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 505,
+     "fp": 91,
+     "fn": 18,
+     "tn": 3668
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8439,
+     "recall": 0.9713,
+     "f1": 0.9031,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9959,
+     "recall": 0.975,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 508,
+     "fp": 94,
+     "fn": 15,
+     "tn": 3665
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8427,
+     "recall": 0.9732,
+     "f1": 0.9033,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9962,
+     "recall": 0.9747,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 509,
+     "fp": 95,
+     "fn": 14,
+     "tn": 3664
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8439,
+     "recall": 0.9713,
+     "f1": 0.9031,
+     "n": 523
+    },
+    "vegetation": {
+     "precision": 0.9959,
+     "recall": 0.975,
+     "n": 3759
+    },
+    "counts": {
+     "tp": 508,
+     "fp": 94,
+     "fn": 15,
+     "tn": 3665
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.5,
+     "recall": 0.2222,
+     "f1": 0.3077,
+     "n": 18
+    },
+    "vegetation": {
+     "precision": 0.9962,
+     "recall": 0.9989,
+     "n": 3668
+    },
+    "counts": {
+     "tp": 4,
+     "fp": 4,
+     "fn": 14,
+     "tn": 3664
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2024,
+   "history_years": 0,
+   "rows": 12078,
+   "mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9829,
+     "recall": 1.0,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 206,
+     "tn": 11872
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8537,
+     "recall": 0.8495,
+     "f1": 0.8516,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9974,
+     "recall": 0.9975,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 175,
+     "fp": 30,
+     "fn": 31,
+     "tn": 11842
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8537,
+     "recall": 0.8495,
+     "f1": 0.8516,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9974,
+     "recall": 0.9975,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 175,
+     "fp": 30,
+     "fn": 31,
+     "tn": 11842
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8537,
+     "recall": 0.8495,
+     "f1": 0.8516,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9974,
+     "recall": 0.9975,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 175,
+     "fp": 30,
+     "fn": 31,
+     "tn": 11842
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.8537,
+     "recall": 0.8495,
+     "f1": 0.8516,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9974,
+     "recall": 0.9975,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 175,
+     "fp": 30,
+     "fn": 31,
+     "tn": 11842
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2024,
+   "history_years": 1,
+   "rows": 12078,
+   "mask": {
+    "static": {
+     "precision": 0.8816,
+     "recall": 0.9757,
+     "f1": 0.9263,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9996,
+     "recall": 0.9977,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 201,
+     "fp": 27,
+     "fn": 5,
+     "tn": 11845
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8795,
+     "recall": 0.9563,
+     "f1": 0.9163,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9992,
+     "recall": 0.9977,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 197,
+     "fp": 27,
+     "fn": 9,
+     "tn": 11845
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8821,
+     "recall": 0.9806,
+     "f1": 0.9287,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9977,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 27,
+     "fn": 4,
+     "tn": 11845
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8795,
+     "recall": 0.9563,
+     "f1": 0.9163,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9992,
+     "recall": 0.9977,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 197,
+     "fp": 27,
+     "fn": 9,
+     "tn": 11845
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 1.0,
+     "recall": 0.2,
+     "f1": 0.3333,
+     "n": 5
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 1.0,
+     "n": 11845
+    },
+    "counts": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 4,
+     "tn": 11845
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2024,
+   "history_years": 2,
+   "rows": 12078,
+   "mask": {
+    "static": {
+     "precision": 0.8553,
+     "recall": 0.9757,
+     "f1": 0.9115,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9996,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 201,
+     "fp": 34,
+     "fn": 5,
+     "tn": 11838
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8541,
+     "recall": 0.966,
+     "f1": 0.9066,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9994,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 199,
+     "fp": 34,
+     "fn": 7,
+     "tn": 11838
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8559,
+     "recall": 0.9806,
+     "f1": 0.914,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 34,
+     "fn": 4,
+     "tn": 11838
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8541,
+     "recall": 0.966,
+     "f1": 0.9066,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9994,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 199,
+     "fp": 34,
+     "fn": 7,
+     "tn": 11838
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 1.0,
+     "recall": 0.2,
+     "f1": 0.3333,
+     "n": 5
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 1.0,
+     "n": 11838
+    },
+    "counts": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 4,
+     "tn": 11838
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2024,
+   "history_years": 3,
+   "rows": 12078,
+   "mask": {
+    "static": {
+     "precision": 0.8553,
+     "recall": 0.9757,
+     "f1": 0.9115,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9996,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 201,
+     "fp": 34,
+     "fn": 5,
+     "tn": 11838
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8559,
+     "recall": 0.9806,
+     "f1": 0.914,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 34,
+     "fn": 4,
+     "tn": 11838
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8559,
+     "recall": 0.9806,
+     "f1": 0.914,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 34,
+     "fn": 4,
+     "tn": 11838
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8559,
+     "recall": 0.9806,
+     "f1": 0.914,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 34,
+     "fn": 4,
+     "tn": 11838
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 1.0,
+     "recall": 0.2,
+     "f1": 0.3333,
+     "n": 5
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 1.0,
+     "n": 11838
+    },
+    "counts": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 4,
+     "tn": 11838
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2024,
+   "history_years": 5,
+   "rows": 12078,
+   "mask": {
+    "static": {
+     "precision": 0.8553,
+     "recall": 0.9757,
+     "f1": 0.9115,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9996,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 201,
+     "fp": 34,
+     "fn": 5,
+     "tn": 11838
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8559,
+     "recall": 0.9806,
+     "f1": 0.914,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 34,
+     "fn": 4,
+     "tn": 11838
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8559,
+     "recall": 0.9806,
+     "f1": 0.914,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 34,
+     "fn": 4,
+     "tn": 11838
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8559,
+     "recall": 0.9806,
+     "f1": 0.914,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 202,
+     "fp": 34,
+     "fn": 4,
+     "tn": 11838
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 1.0,
+     "recall": 0.2,
+     "f1": 0.3333,
+     "n": 5
+    },
+    "vegetation": {
+     "precision": 0.9997,
+     "recall": 1.0,
+     "n": 11838
+    },
+    "counts": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 4,
+     "tn": 11838
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2024,
+   "history_years": 8,
+   "rows": 12078,
+   "mask": {
+    "static": {
+     "precision": 0.8542,
+     "recall": 0.9951,
+     "f1": 0.9193,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9999,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 205,
+     "fp": 35,
+     "fn": 1,
+     "tn": 11837
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8536,
+     "recall": 0.9903,
+     "f1": 0.9169,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 204,
+     "fp": 35,
+     "fn": 2,
+     "tn": 11837
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8548,
+     "recall": 1.0,
+     "f1": 0.9217,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 1.0,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 206,
+     "fp": 35,
+     "fn": 0,
+     "tn": 11837
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8536,
+     "recall": 0.9903,
+     "f1": 0.9169,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 204,
+     "fp": 35,
+     "fn": 2,
+     "tn": 11837
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "n": 1
+    },
+    "vegetation": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "n": 11837
+    },
+    "counts": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "tn": 11837
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2024,
+   "history_years": 12,
+   "rows": 12078,
+   "mask": {
+    "static": {
+     "precision": 0.8436,
+     "recall": 0.9951,
+     "f1": 0.9131,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 0.9999,
+     "recall": 0.9968,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 205,
+     "fp": 38,
+     "fn": 1,
+     "tn": 11834
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8548,
+     "recall": 1.0,
+     "f1": 0.9217,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 1.0,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 206,
+     "fp": 35,
+     "fn": 0,
+     "tn": 11837
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8443,
+     "recall": 1.0,
+     "f1": 0.9156,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 1.0,
+     "recall": 0.9968,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 206,
+     "fp": 38,
+     "fn": 0,
+     "tn": 11834
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8548,
+     "recall": 1.0,
+     "f1": 0.9217,
+     "n": 206
+    },
+    "vegetation": {
+     "precision": 1.0,
+     "recall": 0.9971,
+     "n": 11872
+    },
+    "counts": {
+     "tp": 206,
+     "fp": 35,
+     "fn": 0,
+     "tn": 11837
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "f1": 1.0,
+     "n": 1
+    },
+    "vegetation": {
+     "precision": 1.0,
+     "recall": 1.0,
+     "n": 11834
+    },
+    "counts": {
+     "tp": 1,
+     "fp": 0,
+     "fn": 0,
+     "tn": 11834
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2025,
+   "history_years": 0,
+   "rows": 13600,
+   "mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9801,
+     "recall": 1.0,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 270,
+     "tn": 13330
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8379,
+     "recall": 0.9,
+     "f1": 0.8678,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.998,
+     "recall": 0.9965,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 243,
+     "fp": 47,
+     "fn": 27,
+     "tn": 13283
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8379,
+     "recall": 0.9,
+     "f1": 0.8678,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.998,
+     "recall": 0.9965,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 243,
+     "fp": 47,
+     "fn": 27,
+     "tn": 13283
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8379,
+     "recall": 0.9,
+     "f1": 0.8678,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.998,
+     "recall": 0.9965,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 243,
+     "fp": 47,
+     "fn": 27,
+     "tn": 13283
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.8379,
+     "recall": 0.9,
+     "f1": 0.8678,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.998,
+     "recall": 0.9965,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 243,
+     "fp": 47,
+     "fn": 27,
+     "tn": 13283
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2025,
+   "history_years": 1,
+   "rows": 13600,
+   "mask": {
+    "static": {
+     "precision": 0.8816,
+     "recall": 0.9926,
+     "f1": 0.9338,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9973,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 36,
+     "fn": 2,
+     "tn": 13294
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8829,
+     "recall": 0.9778,
+     "f1": 0.9279,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9995,
+     "recall": 0.9974,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 264,
+     "fp": 35,
+     "fn": 6,
+     "tn": 13295
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8816,
+     "recall": 0.9926,
+     "f1": 0.9338,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9973,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 36,
+     "fn": 2,
+     "tn": 13294
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8829,
+     "recall": 0.9778,
+     "f1": 0.9279,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9995,
+     "recall": 0.9974,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 264,
+     "fp": 35,
+     "fn": 6,
+     "tn": 13295
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 2
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 1.0,
+     "n": 13294
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 2,
+     "tn": 13294
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2025,
+   "history_years": 2,
+   "rows": 13600,
+   "mask": {
+    "static": {
+     "precision": 0.8816,
+     "recall": 0.9926,
+     "f1": 0.9338,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9973,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 36,
+     "fn": 2,
+     "tn": 13294
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8845,
+     "recall": 0.9926,
+     "f1": 0.9354,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9974,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 35,
+     "fn": 2,
+     "tn": 13295
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8816,
+     "recall": 0.9926,
+     "f1": 0.9338,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9973,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 36,
+     "fn": 2,
+     "tn": 13294
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8845,
+     "recall": 0.9926,
+     "f1": 0.9354,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9974,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 35,
+     "fn": 2,
+     "tn": 13295
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 2
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 1.0,
+     "n": 13294
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 2,
+     "tn": 13294
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2025,
+   "history_years": 3,
+   "rows": 13600,
+   "mask": {
+    "static": {
+     "precision": 0.8816,
+     "recall": 0.9926,
+     "f1": 0.9338,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9973,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 36,
+     "fn": 2,
+     "tn": 13294
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.8845,
+     "recall": 0.9926,
+     "f1": 0.9354,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9974,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 35,
+     "fn": 2,
+     "tn": 13295
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8816,
+     "recall": 0.9926,
+     "f1": 0.9338,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9973,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 36,
+     "fn": 2,
+     "tn": 13294
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.8845,
+     "recall": 0.9926,
+     "f1": 0.9354,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9974,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 35,
+     "fn": 2,
+     "tn": 13295
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 2
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 1.0,
+     "n": 13294
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 2,
+     "tn": 13294
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2025,
+   "history_years": 5,
+   "rows": 13600,
+   "mask": {
+    "static": {
+     "precision": 0.8701,
+     "recall": 0.9926,
+     "f1": 0.9273,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.997,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 40,
+     "fn": 2,
+     "tn": 13290
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.873,
+     "recall": 0.9926,
+     "f1": 0.929,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9971,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 39,
+     "fn": 2,
+     "tn": 13291
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.8701,
+     "recall": 0.9926,
+     "f1": 0.9273,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.997,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 40,
+     "fn": 2,
+     "tn": 13290
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.873,
+     "recall": 0.9926,
+     "f1": 0.929,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9971,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 39,
+     "fn": 2,
+     "tn": 13291
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": null,
+     "recall": 0.0,
+     "f1": null,
+     "n": 2
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 1.0,
+     "n": 13290
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 0,
+     "fn": 2,
+     "tn": 13290
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2025,
+   "history_years": 8,
+   "rows": 13600,
+   "mask": {
+    "static": {
+     "precision": 0.8645,
+     "recall": 0.9926,
+     "f1": 0.9241,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9968,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 42,
+     "fn": 2,
+     "tn": 13288
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.859,
+     "recall": 0.9926,
+     "f1": 0.921,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9967,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 44,
+     "fn": 2,
+     "tn": 13286
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.859,
+     "recall": 0.9926,
+     "f1": 0.921,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9967,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 44,
+     "fn": 2,
+     "tn": 13286
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.859,
+     "recall": 0.9926,
+     "f1": 0.921,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9967,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 44,
+     "fn": 2,
+     "tn": 13286
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": null,
+     "n": 2
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9998,
+     "n": 13288
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 2,
+     "fn": 2,
+     "tn": 13286
+    }
+   }
+  },
+  {
+   "country": "Portugal",
+   "year": 2025,
+   "history_years": 13,
+   "rows": 13600,
+   "mask": {
+    "static": {
+     "precision": 0.8617,
+     "recall": 0.9926,
+     "f1": 0.9225,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9968,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 43,
+     "fn": 2,
+     "tn": 13287
+    }
+   },
+   "model": {
+    "static": {
+     "precision": 0.859,
+     "recall": 0.9926,
+     "f1": 0.921,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9967,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 44,
+     "fn": 2,
+     "tn": 13286
+    }
+   },
+   "mask_or_model": {
+    "static": {
+     "precision": 0.859,
+     "recall": 0.9926,
+     "f1": 0.921,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9967,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 44,
+     "fn": 2,
+     "tn": 13286
+    }
+   },
+   "model_at_0.5": {
+    "static": {
+     "precision": 0.859,
+     "recall": 0.9926,
+     "f1": 0.921,
+     "n": 270
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9967,
+     "n": 13330
+    },
+    "counts": {
+     "tp": 268,
+     "fp": 44,
+     "fn": 2,
+     "tn": 13286
+    }
+   },
+   "outside_mask": {
+    "static": {
+     "precision": 0.0,
+     "recall": 0.0,
+     "f1": null,
+     "n": 2
+    },
+    "vegetation": {
+     "precision": 0.9998,
+     "recall": 0.9999,
+     "n": 13287
+    },
+    "counts": {
+     "tp": 0,
+     "fp": 1,
+     "fn": 2,
+     "tn": 13286
+    }
+   }
+  }
+ ]
+}

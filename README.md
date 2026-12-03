@@ -810,6 +810,60 @@ How well does it work? The mask was learned on Italy 2012-2024, then the
 Part of the "type 0 masked" are not mistakes: the Etna lava flow of
 February 2025, and type-0 detections inside the Taranto steelworks.
 
+### A new flare, or a country with no history
+
+The mask knows only places the archives saw. For a new source, or a country
+whose archives you have not downloaded, `static_model()` gives each
+detection a **probability** of being a static source, from what the
+satellite measured (FRP, the I4 brightness and the I4 - I5 difference,
+day/night, pixel size) and from what is known around it (the fire-days of
+its 0.01° cell and of the cells around it so far, the distance to the
+nearest static cell of a mask, if you have one). No position: it does not
+know where the Italian steelworks are.
+
+```python
+from firms_client import static_model
+
+model = static_model()  # gradient-boosted trees, shipped as JSON, pure Python
+p = model.probabilities(live, history=past_rows, mask=mask)  # None for MODIS rows
+fires = select(model.label(live, history=past_rows, mask=mask))  # type 2 from p >= 0.5
+```
+
+`history` is the rows before the ones scored (archive years, the live rows
+of the days before; typed or not), and fire-days count only days before a
+row's own. `mask` is optional. `label(..., threshold=0.8)` is stricter,
+`spare_frp_mw` works as for the mask.
+
+How well does it work? Trained on Italy and Spain (2013-2022, FIRMS
+`type` 2-3 against `type` 0; volcanoes, `type` 1, left out), tested on
+**Greece and Portugal, 2024 and 2025**: countries and years it never saw.
+N is the years of archive before the test year given to both the mask
+(built from them) and the model. 34,590 labelled detections, 1,610 of them
+static ([`tools/train_static_model.py`](./tools/train_static_model.py),
+model card: [`static_model.md`](./src/firms_client/data/static_model.md)):
+
+| N years of history | method | static precision | static recall | vegetation precision | vegetation recall |
+|---|---|---:|---:|---:|---:|
+| 0 | mask | - | 0.0% | 95.3% | 100.0% |
+| 0 | **model** | **88.1%** | **86.6%** | 99.4% | 99.4% |
+| 1 | mask | 90.1% | 96.2% | 99.8% | 99.5% |
+| 1 | model | 91.3% | 95.0% | 99.8% | 99.6% |
+| 3 | mask | 90.3% | 94.2% | 99.7% | 99.5% |
+| 3 | model | 91.1% | 95.2% | 99.8% | 99.6% |
+| all (12-13) | mask | 84.5% | 97.3% | 99.9% | 99.1% |
+| all (12-13) | model | 84.6% | 97.8% | 99.9% | 99.1% |
+
+It beats the mask **only with less than one year of history** (N = 0):
+there the mask has nothing and the model finds 87% of the static
+detections, from the current year's fire-days and the pixel alone. With one
+year or more it matches the mask: static F1 0.931 against 0.930 at N = 1,
+0.907 against 0.904 with every year, never lower pooled over the two
+countries at N = 0, 1, 2, 3, 5, 8, all. Country by country it loses a
+little at times (Portugal 2024, N = 1: recall 95.6% against 97.6%). Of the
+static detections the mask misses with every year of history, it finds 11
+of 44, at the cost of 17 vegetation detections. Precision stays near 85-91%
+for both: part of FIRMS's own `type` 0 falls inside static cells.
+
 ### Is this season unusual?
 
 `season_anomaly` puts a year, or a month of it, against every other
@@ -1320,6 +1374,7 @@ All checked against the live service on 3 November 2026.
 | `summarize(hotspots, *, top_events=10, top_cells=5, …)` | pure | a JSON-ready digest, a few KB, for people and LLMs |
 | `fetch_static_mask(client, country, *, product, first_year, last_year, rules)` | async | the static-source mask of a country, built once and cached |
 | `build_static_mask(hotspots, rules)`, `StaticMask.label/verdict/save/load`, `MaskRules` | pure | the same from rows you have |
+| `static_model()` → `StaticModel.probabilities/label`, `static_features`, `StaticFeatures`, `STATIC_FEATURES` | pure | the probability that a detection is a static source, for places with little history |
 | `season_anomaly(client, country, year, *, month, bbox, product)` | async | a year or month against the other archive years |
 | `anomaly(series, year)` → `Anomaly` | pure | the same for any `{year: value}` series |
 | `bulletin_facts(event, *, places, mask, anomaly, burning, region)`, `Place`, `nearest_places` | pure | the facts a bulletin may use |
