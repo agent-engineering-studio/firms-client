@@ -81,7 +81,7 @@ def test_area_needs_a_key(
     assert "MAP_KEY" in capsys.readouterr().err
     monkeypatch.setenv(ENV_MAP_KEY, "KEY")
     assert main(["area", "--bbox", "6,36,19,47.6", "--days", "3"], transport=TRANSPORT) == 0
-    assert CALLS[-1].endswith("/KEY/VIIRS_SNPP_NRT/6,36,19,47.6/3")
+    assert CALLS[-1].endswith("/KEY/VIIRS_NOAA20_NRT/6,36,19,47.6/3")
 
 
 def test_area_date_and_range(capsys: pytest.CaptureFixture[str]) -> None:

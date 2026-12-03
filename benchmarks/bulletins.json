@@ -1,0 +1,2040 @@
+{
+ "about": "Bulletin facts of real events, Italian VIIRS S-NPP archives (NASA FIRMS); places from GeoNames cities5000 (CC BY 4.0); land from ESA WorldCover 2021. Built by benchmarks/bulletins.py build.",
+ "cases": [
+  {
+   "id": "sicily-2025-07-largest",
+   "kind": "wildfire",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2025-07-22",
+     "end": "2025-07-23",
+     "days": 2,
+     "latitude": 37.21136,
+     "longitude": 14.27625,
+     "bbox": [
+      14.26467,
+      37.20382,
+      14.29214,
+      37.22082
+     ],
+     "hotspots": 20,
+     "overpasses": 3,
+     "peak_frp_mw": 94.51,
+     "total_frp_mw": 1249.44,
+     "first_seen_utc": "2025-07-22T11:23Z",
+     "last_seen_utc": "2025-07-23T01:24Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 19,
+     "night_detections": 1
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Mazzarino",
+      "kind": "town",
+      "distance_km": 11.7,
+      "direction": "SE"
+     },
+     {
+      "name": "Niscemi",
+      "kind": "town",
+      "distance_km": 12.7,
+      "direction": "NW"
+     },
+     {
+      "name": "Gela",
+      "kind": "town",
+      "distance_km": 15.6,
+      "direction": "N"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2025,
+     "value": 4049.0,
+     "median": 3300.0,
+     "mean": 3664.85,
+     "robust_z": 0.62,
+     "rank": 5,
+     "of": "vegetation-fire detections in all of Italy in July, VIIRS S-NPP archives 2012-2025",
+     "percentile": 69.2,
+     "baseline": {
+      "2012": 5625.0,
+      "2013": 2651.0,
+      "2014": 1980.0,
+      "2015": 3762.0,
+      "2016": 3887.0,
+      "2017": 7552.0,
+      "2018": 2230.0,
+      "2019": 2543.0,
+      "2020": 2690.0,
+      "2021": 5820.0,
+      "2022": 3300.0,
+      "2023": 4121.0,
+      "2024": 1482.0
+     },
+     "description": "2025: 4,049, 5th highest of 14 years (robust z +0.6)"
+    },
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 92%",
+     "land_cover": {
+      "grassland": 0.463,
+      "tree_cover": 0.396,
+      "cropland": 0.071,
+      "shrubland": 0.065
+     },
+     "hotspots_sampled": 10
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2023-1",
+   "kind": "wildfire",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2023-07-25",
+     "end": "2023-07-25",
+     "days": 1,
+     "latitude": 38.10832,
+     "longitude": 15.02293,
+     "bbox": [
+      14.98815,
+      38.09982,
+      15.0514,
+      38.12071
+     ],
+     "hotspots": 45,
+     "overpasses": 1,
+     "peak_frp_mw": 143.62,
+     "total_frp_mw": 1699.01,
+     "first_seen_utc": "2023-07-25T12:13Z",
+     "last_seen_utc": "2023-07-25T12:13Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 45,
+     "night_detections": 0
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Patti",
+      "kind": "town",
+      "distance_km": 6.7,
+      "direction": "SE"
+     },
+     {
+      "name": "Terme",
+      "kind": "town",
+      "distance_km": 12.1,
+      "direction": "W"
+     },
+     {
+      "name": "Barcellona Pozzo di Gotto",
+      "kind": "town",
+      "distance_km": 17.3,
+      "direction": "W"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2023,
+     "value": 4121.0,
+     "median": 3300.0,
+     "mean": 3659.31,
+     "robust_z": 0.73,
+     "rank": 4,
+     "of": "vegetation-fire detections in all of Italy in July, VIIRS S-NPP archives 2012-2025",
+     "percentile": 76.9,
+     "baseline": {
+      "2012": 5625.0,
+      "2013": 2651.0,
+      "2014": 1980.0,
+      "2015": 3762.0,
+      "2016": 3887.0,
+      "2017": 7552.0,
+      "2018": 2230.0,
+      "2019": 2543.0,
+      "2020": 2690.0,
+      "2021": 5820.0,
+      "2022": 3300.0,
+      "2024": 1482.0,
+      "2025": 4049.0
+     },
+     "description": "2023: 4,121, 4th highest of 14 years (robust z +0.7)"
+    },
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 96%",
+     "land_cover": {
+      "tree_cover": 0.573,
+      "grassland": 0.285,
+      "shrubland": 0.106,
+      "cropland": 0.032
+     },
+     "hotspots_sampled": 9
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2024-1",
+   "kind": "wildfire",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2024-07-05",
+     "end": "2024-07-09",
+     "days": 5,
+     "latitude": 38.80188,
+     "longitude": 15.2127,
+     "bbox": [
+      15.19633,
+      38.7942,
+      15.23605,
+      38.81025
+     ],
+     "hotspots": 51,
+     "overpasses": 10,
+     "peak_frp_mw": 221.15,
+     "total_frp_mw": 1801.93,
+     "first_seen_utc": "2024-07-05T01:02Z",
+     "last_seen_utc": "2024-07-09T12:49Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 7,
+     "night_detections": 44
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Tropea",
+      "kind": "town",
+      "distance_km": 60.9,
+      "direction": "W"
+     },
+     {
+      "name": "Milazzo",
+      "kind": "town",
+      "distance_km": 64.7,
+      "direction": "N"
+     },
+     {
+      "name": "Villafranca Tirrena",
+      "kind": "town",
+      "distance_km": 65.6,
+      "direction": "N"
+     }
+    ],
+    "static_source": {
+     "type": "active_volcano",
+     "reason": "labelled",
+     "share_of_event": 0.86,
+     "archive_fire_days": 1934
+    },
+    "season": null,
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 67%",
+     "land_cover": {
+      "tree_cover": 0.483,
+      "bare_sparse": 0.254,
+      "grassland": 0.184,
+      "water": 0.073,
+      "shrubland": 0.006
+     },
+     "hotspots_sampled": 9
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since.",
+     "Part of this event is at a known static heat source (industry, volcano or offshore platform) learned from the archives."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2025-1",
+   "kind": "wildfire",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2025-02-16",
+     "end": "2025-02-21",
+     "days": 6,
+     "latitude": 37.73081,
+     "longitude": 14.95917,
+     "bbox": [
+      14.94802,
+      37.72535,
+      14.96647,
+      37.7332
+     ],
+     "hotspots": 25,
+     "overpasses": 9,
+     "peak_frp_mw": 420.84,
+     "total_frp_mw": 1945.67,
+     "first_seen_utc": "2025-02-16T00:26Z",
+     "last_seen_utc": "2025-02-21T00:32Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 1,
+     "night_detections": 24
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Biancavilla",
+      "kind": "town",
+      "distance_km": 12.6,
+      "direction": "NE"
+     },
+     {
+      "name": "Bronte",
+      "kind": "town",
+      "distance_km": 12.8,
+      "direction": "SE"
+     },
+     {
+      "name": "Adrano",
+      "kind": "town",
+      "distance_km": 13.4,
+      "direction": "NE"
+     }
+    ],
+    "static_source": {
+     "type": "offshore",
+     "reason": "labelled",
+     "share_of_event": 0.24,
+     "archive_fire_days": 13
+    },
+    "season": null,
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 86%",
+     "land_cover": {
+      "grassland": 0.852,
+      "bare_sparse": 0.139,
+      "tree_cover": 0.009
+     },
+     "hotspots_sampled": 9
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since.",
+     "Part of this event is at a known static heat source (industry, volcano or offshore platform) learned from the archives."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2023-2",
+   "kind": "wildfire",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2023-07-25",
+     "end": "2023-07-25",
+     "days": 1,
+     "latitude": 38.14115,
+     "longitude": 16.09474,
+     "bbox": [
+      16.08904,
+      38.13472,
+      16.10199,
+      38.1471
+     ],
+     "hotspots": 10,
+     "overpasses": 1,
+     "peak_frp_mw": 219.49,
+     "total_frp_mw": 1372.98,
+     "first_seen_utc": "2023-07-25T12:13Z",
+     "last_seen_utc": "2023-07-25T12:13Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 10,
+     "night_detections": 0
+    },
+    "region": "Calabria",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Bovalino Superiore",
+      "kind": "town",
+      "distance_km": 6.4,
+      "direction": "SW"
+     },
+     {
+      "name": "Bovalino",
+      "kind": "town",
+      "distance_km": 6.9,
+      "direction": "W"
+     },
+     {
+      "name": "Locri",
+      "kind": "town",
+      "distance_km": 18.0,
+      "direction": "SW"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2023,
+     "value": 4121.0,
+     "median": 3300.0,
+     "mean": 3659.31,
+     "robust_z": 0.73,
+     "rank": 4,
+     "of": "vegetation-fire detections in all of Italy in July, VIIRS S-NPP archives 2012-2025",
+     "percentile": 76.9,
+     "baseline": {
+      "2012": 5625.0,
+      "2013": 2651.0,
+      "2014": 1980.0,
+      "2015": 3762.0,
+      "2016": 3887.0,
+      "2017": 7552.0,
+      "2018": 2230.0,
+      "2019": 2543.0,
+      "2020": 2690.0,
+      "2021": 5820.0,
+      "2022": 3300.0,
+      "2024": 1482.0,
+      "2025": 4049.0
+     },
+     "description": "2023: 4,121, 4th highest of 14 years (robust z +0.7)"
+    },
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 86%",
+     "land_cover": {
+      "tree_cover": 0.437,
+      "grassland": 0.248,
+      "shrubland": 0.175,
+      "bare_sparse": 0.076,
+      "water": 0.046,
+      "cropland": 0.009,
+      "built_up": 0.008
+     },
+     "hotspots_sampled": 10
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2024-2",
+   "kind": "wildfire",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2024-08-11",
+     "end": "2024-08-12",
+     "days": 2,
+     "latitude": 41.17643,
+     "longitude": 14.30815,
+     "bbox": [
+      14.28144,
+      41.16502,
+      14.33354,
+      41.18256
+     ],
+     "hotspots": 41,
+     "overpasses": 3,
+     "peak_frp_mw": 175.43,
+     "total_frp_mw": 1187.48,
+     "first_seen_utc": "2024-08-11T10:51Z",
+     "last_seen_utc": "2024-08-12T00:50Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 38,
+     "night_detections": 3
+    },
+    "region": "Campania",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Vitulazio",
+      "kind": "town",
+      "distance_km": 8.1,
+      "direction": "E"
+     },
+     {
+      "name": "San Prisco",
+      "kind": "town",
+      "distance_km": 10.4,
+      "direction": "N"
+     },
+     {
+      "name": "Casapulla",
+      "kind": "town",
+      "distance_km": 11.2,
+      "direction": "N"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2024,
+     "value": 2938.0,
+     "median": 4049.0,
+     "mean": 4468.54,
+     "robust_z": -1.11,
+     "rank": 11,
+     "of": "vegetation-fire detections in all of Italy in August, VIIRS S-NPP archives 2012-2025",
+     "percentile": 23.1,
+     "baseline": {
+      "2012": 7819.0,
+      "2013": 3371.0,
+      "2014": 4049.0,
+      "2015": 2660.0,
+      "2016": 4518.0,
+      "2017": 9266.0,
+      "2018": 1627.0,
+      "2019": 4353.0,
+      "2020": 4217.0,
+      "2021": 7647.0,
+      "2022": 1228.0,
+      "2023": 3815.0,
+      "2025": 3521.0
+     },
+     "description": "2024: 2,938, 11th highest of 14 years (robust z -1.1)"
+    },
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 98%",
+     "land_cover": {
+      "grassland": 0.39,
+      "tree_cover": 0.383,
+      "shrubland": 0.203,
+      "cropland": 0.024
+     },
+     "hotspots_sampled": 9
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2025-2",
+   "kind": "wildfire",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2025-08-09",
+     "end": "2025-08-11",
+     "days": 3,
+     "latitude": 40.81259,
+     "longitude": 14.44671,
+     "bbox": [
+      14.43085,
+      40.79924,
+      14.46744,
+      40.82986
+     ],
+     "hotspots": 106,
+     "overpasses": 8,
+     "peak_frp_mw": 101.09,
+     "total_frp_mw": 1888.38,
+     "first_seen_utc": "2025-08-09T01:04Z",
+     "last_seen_utc": "2025-08-11T11:49Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 43,
+     "night_detections": 63
+    },
+    "region": "Campania",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Terzigno",
+      "kind": "town",
+      "distance_km": 4.0,
+      "direction": "W"
+     },
+     {
+      "name": "Boscotrecase",
+      "kind": "town",
+      "distance_km": 4.6,
+      "direction": "N"
+     },
+     {
+      "name": "Trecase",
+      "kind": "town",
+      "distance_km": 4.9,
+      "direction": "N"
+     }
+    ],
+    "static_source": null,
+    "season": null,
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 100%",
+     "land_cover": {
+      "grassland": 0.4,
+      "shrubland": 0.314,
+      "tree_cover": 0.283
+     },
+     "hotspots_sampled": 10
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2023-3",
+   "kind": "wildfire",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2023-07-25",
+     "end": "2023-07-26",
+     "days": 2,
+     "latitude": 38.16942,
+     "longitude": 13.28639,
+     "bbox": [
+      13.27147,
+      38.14086,
+      13.30455,
+      38.19384
+     ],
+     "hotspots": 84,
+     "overpasses": 2,
+     "peak_frp_mw": 167.93,
+     "total_frp_mw": 1371.76,
+     "first_seen_utc": "2023-07-25T00:51Z",
+     "last_seen_utc": "2023-07-26T00:33Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 0,
+     "night_detections": 84
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Sferracavallo",
+      "kind": "town",
+      "distance_km": 3.4,
+      "direction": "S"
+     },
+     {
+      "name": "Capaci",
+      "kind": "town",
+      "distance_km": 4.1,
+      "direction": "E"
+     },
+     {
+      "name": "Isola delle Femmine",
+      "kind": "town",
+      "distance_km": 4.2,
+      "direction": "SE"
+     }
+    ],
+    "static_source": null,
+    "season": null,
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 81%",
+     "land_cover": {
+      "tree_cover": 0.535,
+      "grassland": 0.233,
+      "built_up": 0.145,
+      "bare_sparse": 0.042,
+      "shrubland": 0.041
+     },
+     "hotspots_sampled": 10
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2024-3",
+   "kind": "wildfire",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2024-06-27",
+     "end": "2024-06-29",
+     "days": 3,
+     "latitude": 39.91842,
+     "longitude": 16.49549,
+     "bbox": [
+      16.4814,
+      39.90811,
+      16.50817,
+      39.93404
+     ],
+     "hotspots": 42,
+     "overpasses": 7,
+     "peak_frp_mw": 137.56,
+     "total_frp_mw": 1059.36,
+     "first_seen_utc": "2024-06-27T11:34Z",
+     "last_seen_utc": "2024-06-29T12:37Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 28,
+     "night_detections": 14
+    },
+    "region": "Calabria",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Trebisacce",
+      "kind": "town",
+      "distance_km": 6.2,
+      "direction": "NW"
+     },
+     {
+      "name": "Cassano All'Ionio",
+      "kind": "town",
+      "distance_km": 20.9,
+      "direction": "NE"
+     },
+     {
+      "name": "Castrovillari",
+      "kind": "town",
+      "distance_km": 27.5,
+      "direction": "NE"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2024,
+     "value": 1341.0,
+     "median": 1299.0,
+     "mean": 1503.31,
+     "robust_z": 0.06,
+     "rank": 7,
+     "of": "vegetation-fire detections in all of Italy in June, VIIRS S-NPP archives 2012-2025",
+     "percentile": 53.8,
+     "baseline": {
+      "2012": 2304.0,
+      "2013": 1754.0,
+      "2014": 1299.0,
+      "2015": 1071.0,
+      "2016": 1193.0,
+      "2017": 2347.0,
+      "2018": 841.0,
+      "2019": 1238.0,
+      "2020": 1002.0,
+      "2021": 1637.0,
+      "2022": 1917.0,
+      "2023": 564.0,
+      "2025": 2376.0
+     },
+     "description": "2024: 1,341, 7th highest of 14 years (robust z +0.1)"
+    },
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 97%",
+     "land_cover": {
+      "tree_cover": 0.376,
+      "shrubland": 0.365,
+      "grassland": 0.226,
+      "bare_sparse": 0.015,
+      "cropland": 0.007,
+      "water": 0.006,
+      "built_up": 0.005
+     },
+     "hotspots_sampled": 9
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "wildfire-2025-3",
+   "kind": "wildfire",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2025-07-21",
+     "end": "2025-07-23",
+     "days": 3,
+     "latitude": 38.35369,
+     "longitude": 16.38178,
+     "bbox": [
+      16.35717,
+      38.32438,
+      16.40673,
+      38.3732
+     ],
+     "hotspots": 90,
+     "overpasses": 7,
+     "peak_frp_mw": 315.85,
+     "total_frp_mw": 1792.19,
+     "first_seen_utc": "2025-07-21T11:42Z",
+     "last_seen_utc": "2025-07-23T12:45Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 48,
+     "night_detections": 42
+    },
+    "region": "Calabria",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Roccella Ionica",
+      "kind": "town",
+      "distance_km": 3.8,
+      "direction": "N"
+     },
+     {
+      "name": "Marina di Gioiosa Ionica",
+      "kind": "town",
+      "distance_km": 7.3,
+      "direction": "NE"
+     },
+     {
+      "name": "Gioiosa Ionica",
+      "kind": "town",
+      "distance_km": 7.4,
+      "direction": "NE"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2025,
+     "value": 4049.0,
+     "median": 3300.0,
+     "mean": 3664.85,
+     "robust_z": 0.62,
+     "rank": 5,
+     "of": "vegetation-fire detections in all of Italy in July, VIIRS S-NPP archives 2012-2025",
+     "percentile": 69.2,
+     "baseline": {
+      "2012": 5625.0,
+      "2013": 2651.0,
+      "2014": 1980.0,
+      "2015": 3762.0,
+      "2016": 3887.0,
+      "2017": 7552.0,
+      "2018": 2230.0,
+      "2019": 2543.0,
+      "2020": 2690.0,
+      "2021": 5820.0,
+      "2022": 3300.0,
+      "2023": 4121.0,
+      "2024": 1482.0
+     },
+     "description": "2025: 4,049, 5th highest of 14 years (robust z +0.6)"
+    },
+    "land_cover": {
+     "kind": "wildfire",
+     "reason": "natural vegetation 90%",
+     "land_cover": {
+      "grassland": 0.491,
+      "tree_cover": 0.303,
+      "shrubland": 0.103,
+      "cropland": 0.101
+     },
+     "hotspots_sampled": 10
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "crop_burning-2023-46",
+   "kind": "crop_burning",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2023-08-18",
+     "end": "2023-08-18",
+     "days": 1,
+     "latitude": 40.7392,
+     "longitude": 16.59706,
+     "bbox": [
+      16.58999,
+      40.73286,
+      16.60359,
+      40.74359
+     ],
+     "hotspots": 6,
+     "overpasses": 1,
+     "peak_frp_mw": 89.7,
+     "total_frp_mw": 272.29,
+     "first_seen_utc": "2023-08-18T11:23Z",
+     "last_seen_utc": "2023-08-18T11:23Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 6,
+     "night_detections": 0
+    },
+    "region": "Basilicata",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Matera",
+      "kind": "town",
+      "distance_km": 8.2,
+      "direction": "N"
+     },
+     {
+      "name": "Altamura",
+      "kind": "town",
+      "distance_km": 10.5,
+      "direction": "S"
+     },
+     {
+      "name": "Santeramo in Colle",
+      "kind": "town",
+      "distance_km": 14.8,
+      "direction": "SW"
+     }
+    ],
+    "static_source": null,
+    "season": null,
+    "land_cover": {
+     "kind": "crop_burning",
+     "reason": "cropland 96%, natural vegetation 4%, 6 hotspots over 1 day",
+     "land_cover": {
+      "cropland": 0.96,
+      "grassland": 0.031,
+      "tree_cover": 0.01
+     },
+     "hotspots_sampled": 6
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "crop_burning-2024-59",
+   "kind": "crop_burning",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2024-08-26",
+     "end": "2024-08-26",
+     "days": 1,
+     "latitude": 41.53047,
+     "longitude": 15.12643,
+     "bbox": [
+      15.12526,
+      41.52815,
+      15.12759,
+      41.5328
+     ],
+     "hotspots": 2,
+     "overpasses": 1,
+     "peak_frp_mw": 56.27,
+     "total_frp_mw": 112.54,
+     "first_seen_utc": "2024-08-26T11:10Z",
+     "last_seen_utc": "2024-08-26T11:10Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 2,
+     "night_detections": 0
+    },
+    "region": "Apulia",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Lucera",
+      "kind": "town",
+      "distance_km": 17.9,
+      "direction": "W"
+     },
+     {
+      "name": "Torremaggiore",
+      "kind": "town",
+      "distance_km": 22.5,
+      "direction": "SW"
+     },
+     {
+      "name": "Troia",
+      "kind": "town",
+      "distance_km": 24.4,
+      "direction": "NW"
+     }
+    ],
+    "static_source": null,
+    "season": null,
+    "land_cover": {
+     "kind": "crop_burning",
+     "reason": "cropland 89%, natural vegetation 11%, 2 hotspots over 1 day",
+     "land_cover": {
+      "cropland": 0.893,
+      "grassland": 0.093,
+      "tree_cover": 0.014
+     },
+     "hotspots_sampled": 2
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "crop_burning-2025-12",
+   "kind": "crop_burning",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2025-07-19",
+     "end": "2025-07-19",
+     "days": 1,
+     "latitude": 41.84032,
+     "longitude": 15.21759,
+     "bbox": [
+      15.20525,
+      41.83556,
+      15.2302,
+      41.84557
+     ],
+     "hotspots": 11,
+     "overpasses": 2,
+     "peak_frp_mw": 119.41,
+     "total_frp_mw": 596.6,
+     "first_seen_utc": "2025-07-19T10:41Z",
+     "last_seen_utc": "2025-07-19T12:21Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 11,
+     "night_detections": 0
+    },
+    "region": "Apulia",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Lesina",
+      "kind": "town",
+      "distance_km": 11.5,
+      "direction": "W"
+     },
+     {
+      "name": "San Paolo di Civitate",
+      "kind": "town",
+      "distance_km": 11.8,
+      "direction": "N"
+     },
+     {
+      "name": "Torremaggiore",
+      "kind": "town",
+      "distance_km": 18.0,
+      "direction": "N"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2025,
+     "value": 4049.0,
+     "median": 3300.0,
+     "mean": 3664.85,
+     "robust_z": 0.62,
+     "rank": 5,
+     "of": "vegetation-fire detections in all of Italy in July, VIIRS S-NPP archives 2012-2025",
+     "percentile": 69.2,
+     "baseline": {
+      "2012": 5625.0,
+      "2013": 2651.0,
+      "2014": 1980.0,
+      "2015": 3762.0,
+      "2016": 3887.0,
+      "2017": 7552.0,
+      "2018": 2230.0,
+      "2019": 2543.0,
+      "2020": 2690.0,
+      "2021": 5820.0,
+      "2022": 3300.0,
+      "2023": 4121.0,
+      "2024": 1482.0
+     },
+     "description": "2025: 4,049, 5th highest of 14 years (robust z +0.6)"
+    },
+    "land_cover": {
+     "kind": "crop_burning",
+     "reason": "cropland 92%, natural vegetation 8%, 11 hotspots over 1 day",
+     "land_cover": {
+      "cropland": 0.923,
+      "tree_cover": 0.053,
+      "grassland": 0.014,
+      "shrubland": 0.01
+     },
+     "hotspots_sampled": 6
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "crop_burning-2023-53",
+   "kind": "crop_burning",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2023-08-27",
+     "end": "2023-08-27",
+     "days": 1,
+     "latitude": 37.90031,
+     "longitude": 13.29066,
+     "bbox": [
+      13.28556,
+      37.89581,
+      13.2943,
+      37.90439
+     ],
+     "hotspots": 4,
+     "overpasses": 1,
+     "peak_frp_mw": 68.39,
+     "total_frp_mw": 249.27,
+     "first_seen_utc": "2023-08-27T11:54Z",
+     "last_seen_utc": "2023-08-27T11:54Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 4,
+     "night_detections": 0
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Corleone",
+      "kind": "town",
+      "distance_km": 9.7,
+      "direction": "N"
+     },
+     {
+      "name": "Piana degli Albanesi",
+      "kind": "town",
+      "distance_km": 10.4,
+      "direction": "S"
+     },
+     {
+      "name": "San Cipirello",
+      "kind": "town",
+      "distance_km": 12.0,
+      "direction": "SE"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2023,
+     "value": 3815.0,
+     "median": 4049.0,
+     "mean": 4401.08,
+     "robust_z": -0.14,
+     "rank": 8,
+     "of": "vegetation-fire detections in all of Italy in August, VIIRS S-NPP archives 2012-2025",
+     "percentile": 46.2,
+     "baseline": {
+      "2012": 7819.0,
+      "2013": 3371.0,
+      "2014": 4049.0,
+      "2015": 2660.0,
+      "2016": 4518.0,
+      "2017": 9266.0,
+      "2018": 1627.0,
+      "2019": 4353.0,
+      "2020": 4217.0,
+      "2021": 7647.0,
+      "2022": 1228.0,
+      "2024": 2938.0,
+      "2025": 3521.0
+     },
+     "description": "2023: 3,815, 8th highest of 14 years (robust z -0.1)"
+    },
+    "land_cover": {
+     "kind": "crop_burning",
+     "reason": "cropland 99%, natural vegetation 1%, 4 hotspots over 1 day",
+     "land_cover": {
+      "cropland": 0.987,
+      "grassland": 0.009
+     },
+     "hotspots_sampled": 4
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "crop_burning-2024-82",
+   "kind": "crop_burning",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2024-07-19",
+     "end": "2024-07-19",
+     "days": 1,
+     "latitude": 37.79037,
+     "longitude": 14.46183,
+     "bbox": [
+      14.46183,
+      37.79037,
+      14.46183,
+      37.79037
+     ],
+     "hotspots": 1,
+     "overpasses": 1,
+     "peak_frp_mw": 87.37,
+     "total_frp_mw": 87.37,
+     "first_seen_utc": "2024-07-19T13:02Z",
+     "last_seen_utc": "2024-07-19T13:02Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 1,
+     "night_detections": 0
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Nicosia",
+      "kind": "town",
+      "distance_km": 7.8,
+      "direction": "NE"
+     },
+     {
+      "name": "Troina / Draginai",
+      "kind": "town",
+      "distance_km": 11.8,
+      "direction": "W"
+     },
+     {
+      "name": "Agira",
+      "kind": "town",
+      "distance_km": 15.8,
+      "direction": "N"
+     }
+    ],
+    "static_source": null,
+    "season": null,
+    "land_cover": {
+     "kind": "crop_burning",
+     "reason": "cropland 90%, natural vegetation 10%, 1 hotspots over 1 day",
+     "land_cover": {
+      "cropland": 0.903,
+      "grassland": 0.097
+     },
+     "hotspots_sampled": 1
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "cropland_fire-2023-188",
+   "kind": "cropland_fire",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2023-08-03",
+     "end": "2023-08-03",
+     "days": 1,
+     "latitude": 41.12579,
+     "longitude": 15.80636,
+     "bbox": [
+      15.79834,
+      41.12053,
+      15.82091,
+      41.13338
+     ],
+     "hotspots": 17,
+     "overpasses": 2,
+     "peak_frp_mw": 7.08,
+     "total_frp_mw": 85.89,
+     "first_seen_utc": "2023-08-03T11:05Z",
+     "last_seen_utc": "2023-08-03T12:45Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 17,
+     "night_detections": 0
+    },
+    "region": "Basilicata",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Lavello",
+      "kind": "town",
+      "distance_km": 8.8,
+      "direction": "N"
+     },
+     {
+      "name": "Cerignola",
+      "kind": "town",
+      "distance_km": 17.2,
+      "direction": "SW"
+     },
+     {
+      "name": "Venosa",
+      "kind": "town",
+      "distance_km": 18.1,
+      "direction": "N"
+     }
+    ],
+    "static_source": null,
+    "season": null,
+    "land_cover": {
+     "kind": "cropland_fire",
+     "reason": "cropland 99%, natural vegetation 1%, 17 hotspots over 1 day",
+     "land_cover": {
+      "cropland": 0.992,
+      "tree_cover": 0.007
+     },
+     "hotspots_sampled": 9
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "cropland_fire-2024-105",
+   "kind": "cropland_fire",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2024-08-30",
+     "end": "2024-09-08",
+     "days": 10,
+     "latitude": 41.5436,
+     "longitude": 15.6159,
+     "bbox": [
+      15.61037,
+      41.53998,
+      15.61911,
+      41.54645
+     ],
+     "hotspots": 28,
+     "overpasses": 17,
+     "peak_frp_mw": 11.13,
+     "total_frp_mw": 72.75,
+     "first_seen_utc": "2024-08-30T00:12Z",
+     "last_seen_utc": "2024-09-08T00:43Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 5,
+     "night_detections": 23
+    },
+    "region": "Apulia",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Foggia",
+      "kind": "city",
+      "distance_km": 10.9,
+      "direction": "NE"
+     },
+     {
+      "name": "San Marco in Lamis",
+      "kind": "town",
+      "distance_km": 18.8,
+      "direction": "S"
+     },
+     {
+      "name": "San Giovanni Rotondo",
+      "kind": "town",
+      "distance_km": 20.4,
+      "direction": "SW"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2024,
+     "value": 2938.0,
+     "median": 4049.0,
+     "mean": 4468.54,
+     "robust_z": -1.11,
+     "rank": 11,
+     "of": "vegetation-fire detections in all of Italy in August, VIIRS S-NPP archives 2012-2025",
+     "percentile": 23.1,
+     "baseline": {
+      "2012": 7819.0,
+      "2013": 3371.0,
+      "2014": 4049.0,
+      "2015": 2660.0,
+      "2016": 4518.0,
+      "2017": 9266.0,
+      "2018": 1627.0,
+      "2019": 4353.0,
+      "2020": 4217.0,
+      "2021": 7647.0,
+      "2022": 1228.0,
+      "2023": 3815.0,
+      "2025": 3521.0
+     },
+     "description": "2024: 2,938, 11th highest of 14 years (robust z -1.1)"
+    },
+    "land_cover": {
+     "kind": "cropland_fire",
+     "reason": "cropland 86%, natural vegetation 14%, 28 hotspots over 10 days",
+     "land_cover": {
+      "cropland": 0.863,
+      "tree_cover": 0.058,
+      "grassland": 0.054,
+      "shrubland": 0.025
+     },
+     "hotspots_sampled": 10
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "mixed-2023-40",
+   "kind": "mixed",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2023-07-23",
+     "end": "2023-07-23",
+     "days": 1,
+     "latitude": 37.32699,
+     "longitude": 14.49199,
+     "bbox": [
+      14.47994,
+      37.31778,
+      14.50128,
+      37.33575
+     ],
+     "hotspots": 17,
+     "overpasses": 2,
+     "peak_frp_mw": 84.12,
+     "total_frp_mw": 293.33,
+     "first_seen_utc": "2023-07-23T11:10Z",
+     "last_seen_utc": "2023-07-23T12:50Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 17,
+     "night_detections": 0
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Mirabella Imbaccari",
+      "kind": "town",
+      "distance_km": 4.1,
+      "direction": "E"
+     },
+     {
+      "name": "Caltagirone",
+      "kind": "town",
+      "distance_km": 10.1,
+      "direction": "N"
+     },
+     {
+      "name": "Piazza Armerina",
+      "kind": "town",
+      "distance_km": 12.6,
+      "direction": "SE"
+     }
+    ],
+    "static_source": null,
+    "season": {
+     "year": 2023,
+     "value": 4121.0,
+     "median": 3300.0,
+     "mean": 3659.31,
+     "robust_z": 0.73,
+     "rank": 4,
+     "of": "vegetation-fire detections in all of Italy in July, VIIRS S-NPP archives 2012-2025",
+     "percentile": 76.9,
+     "baseline": {
+      "2012": 5625.0,
+      "2013": 2651.0,
+      "2014": 1980.0,
+      "2015": 3762.0,
+      "2016": 3887.0,
+      "2017": 7552.0,
+      "2018": 2230.0,
+      "2019": 2543.0,
+      "2020": 2690.0,
+      "2021": 5820.0,
+      "2022": 3300.0,
+      "2024": 1482.0,
+      "2025": 4049.0
+     },
+     "description": "2023: 4,121, 4th highest of 14 years (robust z +0.7)"
+    },
+    "land_cover": {
+     "kind": "mixed",
+     "reason": "cropland 71%, natural vegetation 29%",
+     "land_cover": {
+      "cropland": 0.71,
+      "grassland": 0.287
+     },
+     "hotspots_sampled": 9
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "mixed-2024-20",
+   "kind": "mixed",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2024-07-30",
+     "end": "2024-07-31",
+     "days": 2,
+     "latitude": 37.44781,
+     "longitude": 13.63398,
+     "bbox": [
+      13.61185,
+      37.43798,
+      13.6504,
+      37.45644
+     ],
+     "hotspots": 19,
+     "overpasses": 3,
+     "peak_frp_mw": 33.33,
+     "total_frp_mw": 217.61,
+     "first_seen_utc": "2024-07-30T12:56Z",
+     "last_seen_utc": "2024-07-31T10:57Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 15,
+     "night_detections": 4
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Aragona",
+      "kind": "town",
+      "distance_km": 5.6,
+      "direction": "N"
+     },
+     {
+      "name": "Grotte",
+      "kind": "town",
+      "distance_km": 7.6,
+      "direction": "NW"
+     },
+     {
+      "name": "Racalmuto",
+      "kind": "town",
+      "distance_km": 9.7,
+      "direction": "NW"
+     }
+    ],
+    "static_source": null,
+    "season": null,
+    "land_cover": {
+     "kind": "mixed",
+     "reason": "cropland 58%, natural vegetation 41%",
+     "land_cover": {
+      "cropland": 0.584,
+      "grassland": 0.322,
+      "tree_cover": 0.082,
+      "shrubland": 0.009
+     },
+     "hotspots_sampled": 10
+    },
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the detections, not observed: fields and forests may have changed since."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "taranto-steelworks",
+   "kind": "static",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2025-02-06",
+     "end": "2025-02-06",
+     "days": 1,
+     "latitude": 40.51932,
+     "longitude": 17.20696,
+     "bbox": [
+      17.20369,
+      40.519,
+      17.21078,
+      40.51966
+     ],
+     "hotspots": 5,
+     "overpasses": 2,
+     "peak_frp_mw": 1.4,
+     "total_frp_mw": 5.3,
+     "first_seen_utc": "2025-02-06T00:12Z",
+     "last_seen_utc": "2025-02-06T23:53Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 0,
+     "night_detections": 5
+    },
+    "region": "Apulia",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Statte",
+      "kind": "town",
+      "distance_km": 1.1,
+      "direction": "SE"
+     },
+     {
+      "name": "Paolo VI",
+      "kind": "town",
+      "distance_km": 5.7,
+      "direction": "W"
+     },
+     {
+      "name": "Taranto",
+      "kind": "city",
+      "distance_km": 7.0,
+      "direction": "NW"
+     }
+    ],
+    "static_source": {
+     "type": "static_land_source",
+     "reason": "labelled",
+     "share_of_event": 1.0,
+     "archive_fire_days": 3122
+    },
+    "season": null,
+    "land_cover": null,
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "Part of this event is at a known static heat source (industry, volcano or offshore platform) learned from the archives."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "priolo-refineries",
+   "kind": "static",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2024-01-18",
+     "end": "2024-01-18",
+     "days": 1,
+     "latitude": 37.2126,
+     "longitude": 15.16718,
+     "bbox": [
+      15.16685,
+      37.21237,
+      15.1675,
+      37.21283
+     ],
+     "hotspots": 2,
+     "overpasses": 1,
+     "peak_frp_mw": 1.67,
+     "total_frp_mw": 3.02,
+     "first_seen_utc": "2024-01-18T00:32Z",
+     "last_seen_utc": "2024-01-18T00:32Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 0,
+     "night_detections": 2
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Melilli",
+      "kind": "town",
+      "distance_km": 5.0,
+      "direction": "NE"
+     },
+     {
+      "name": "Augusta",
+      "kind": "town",
+      "distance_km": 5.7,
+      "direction": "SW"
+     },
+     {
+      "name": "Priolo Gargallo",
+      "kind": "town",
+      "distance_km": 6.5,
+      "direction": "N"
+     }
+    ],
+    "static_source": {
+     "type": "static_land_source",
+     "reason": "labelled",
+     "share_of_event": 1.0,
+     "archive_fire_days": 1165
+    },
+    "season": {
+     "year": 2024,
+     "value": 147.0,
+     "median": 123.0,
+     "mean": 145.31,
+     "robust_z": 0.34,
+     "rank": 6,
+     "of": "vegetation-fire detections in all of Italy in January, VIIRS S-NPP archives 2012-2025",
+     "percentile": 61.5,
+     "baseline": {
+      "2012": 138.0,
+      "2013": 116.0,
+      "2014": 30.0,
+      "2015": 171.0,
+      "2016": 123.0,
+      "2017": 448.0,
+      "2018": 112.0,
+      "2019": 196.0,
+      "2020": 185.0,
+      "2021": 43.0,
+      "2022": 164.0,
+      "2023": 87.0,
+      "2025": 76.0
+     },
+     "description": "2024: 147, 6th highest of 14 years (robust z +0.3)"
+    },
+    "land_cover": null,
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "Part of this event is at a known static heat source (industry, volcano or offshore platform) learned from the archives."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "etna-summit",
+   "kind": "static",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2024-10-16",
+     "end": "2024-10-16",
+     "days": 1,
+     "latitude": 37.75246,
+     "longitude": 14.99396,
+     "bbox": [
+      14.98937,
+      37.74908,
+      14.99702,
+      37.75674
+     ],
+     "hotspots": 10,
+     "overpasses": 3,
+     "peak_frp_mw": 4.91,
+     "total_frp_mw": 25.15,
+     "first_seen_utc": "2024-10-16T00:30Z",
+     "last_seen_utc": "2024-10-16T11:52Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 2,
+     "night_detections": 8
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Zafferana Etnea",
+      "kind": "town",
+      "distance_km": 12.7,
+      "direction": "NW"
+     },
+     {
+      "name": "Randazzo",
+      "kind": "town",
+      "distance_km": 14.4,
+      "direction": "S"
+     },
+     {
+      "name": "Bronte",
+      "kind": "town",
+      "distance_km": 14.6,
+      "direction": "E"
+     }
+    ],
+    "static_source": {
+     "type": "active_volcano",
+     "reason": "labelled",
+     "share_of_event": 1.0,
+     "archive_fire_days": 1005
+    },
+    "season": {
+     "year": 2024,
+     "value": 444.0,
+     "median": 929.0,
+     "mean": 1053.62,
+     "robust_z": -1.35,
+     "rank": 13,
+     "of": "vegetation-fire detections in all of Italy in October, VIIRS S-NPP archives 2012-2025",
+     "percentile": 7.7,
+     "baseline": {
+      "2012": 1042.0,
+      "2013": 508.0,
+      "2014": 1589.0,
+      "2015": 252.0,
+      "2016": 760.0,
+      "2017": 2151.0,
+      "2018": 482.0,
+      "2019": 1013.0,
+      "2020": 687.0,
+      "2021": 739.0,
+      "2022": 929.0,
+      "2023": 2551.0,
+      "2025": 994.0
+     },
+     "description": "2024: 444, 13th highest of 14 years (robust z -1.4)"
+    },
+    "land_cover": null,
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "Part of this event is at a known static heat source (industry, volcano or offshore platform) learned from the archives."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "etna-lava-type0",
+   "kind": "static",
+   "lang": "it",
+   "facts": {
+    "event": {
+     "start": "2025-02-16",
+     "end": "2025-02-16",
+     "days": 1,
+     "latitude": 37.73108,
+     "longitude": 14.96119,
+     "bbox": [
+      14.95373,
+      37.72963,
+      14.96606,
+      37.73315
+     ],
+     "hotspots": 4,
+     "overpasses": 2,
+     "peak_frp_mw": 247.48,
+     "total_frp_mw": 304.18,
+     "first_seen_utc": "2025-02-16T00:26Z",
+     "last_seen_utc": "2025-02-16T11:47Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 1,
+     "night_detections": 3
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Biancavilla",
+      "kind": "town",
+      "distance_km": 12.7,
+      "direction": "NE"
+     },
+     {
+      "name": "Bronte",
+      "kind": "town",
+      "distance_km": 12.9,
+      "direction": "SE"
+     },
+     {
+      "name": "Nicolosi",
+      "kind": "town",
+      "distance_km": 13.5,
+      "direction": "NW"
+     }
+    ],
+    "static_source": {
+     "type": "offshore",
+     "reason": "labelled",
+     "share_of_event": 0.25,
+     "archive_fire_days": 11
+    },
+    "season": null,
+    "land_cover": null,
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "Part of this event is at a known static heat source (industry, volcano or offshore platform) learned from the archives."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  },
+  {
+   "id": "stromboli",
+   "kind": "static",
+   "lang": "en",
+   "facts": {
+    "event": {
+     "start": "2024-07-09",
+     "end": "2024-07-09",
+     "days": 1,
+     "latitude": 38.79705,
+     "longitude": 15.20838,
+     "bbox": [
+      15.19948,
+      38.79158,
+      15.21771,
+      38.8015
+     ],
+     "hotspots": 19,
+     "overpasses": 3,
+     "peak_frp_mw": 151.11,
+     "total_frp_mw": 1020.55,
+     "first_seen_utc": "2024-07-09T01:27Z",
+     "last_seen_utc": "2024-07-09T12:49Z",
+     "satellites": [
+      "N"
+     ],
+     "day_detections": 5,
+     "night_detections": 14
+    },
+    "region": "Sicily",
+    "source": "VIIRS_SNPP_SP",
+    "nearest_places": [
+     {
+      "name": "Tropea",
+      "kind": "town",
+      "distance_km": 61.1,
+      "direction": "W"
+     },
+     {
+      "name": "Milazzo",
+      "kind": "town",
+      "distance_km": 64.2,
+      "direction": "N"
+     },
+     {
+      "name": "Villafranca Tirrena",
+      "kind": "town",
+      "distance_km": 65.2,
+      "direction": "N"
+     }
+    ],
+    "static_source": {
+     "type": "active_volcano",
+     "reason": "labelled",
+     "share_of_event": 1.0,
+     "archive_fire_days": 1934
+    },
+    "season": null,
+    "land_cover": null,
+    "caveats": [
+     "Satellite detections of heat, not ground observations; confirm on the ground.",
+     "Detections are hot pixels of about 375 m (VIIRS) or 1 km (MODIS); the extent is approximate.",
+     "FIRMS is presence-only: clouds and smoke can hide parts of a fire.",
+     "Part of this event is at a known static heat source (industry, volcano or offshore platform) learned from the archives."
+    ],
+    "attribution": "We acknowledge the use of data and imagery from LANCE FIRMS operated by NASA's Earth Science Data and Information System (ESDIS) with funding provided by NASA Headquarters."
+   }
+  }
+ ]
+}

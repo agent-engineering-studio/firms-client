@@ -18,9 +18,11 @@ key from https://firms.modaps.eosdis.nasa.gov/api/map_key/::
 
 ``days`` is 1 to 5. Without a date it is the last ``days`` days up to
 today; with a date it runs **forward** from it: ``DATE .. DATE + days - 1``.
-The ``*_SP`` sources are standard processing, months behind but complete.
+The ``*_SP`` sources are standard processing, months behind but complete,
+and carry ``type``; the ``*_NRT`` sources do not (checked on 2026-12-03).
 A bad key or source is HTTP 400 with plain text (``Invalid MAP_KEY.``).
-A key allows 5,000 transactions per 10 minutes.
+A key allows 5,000 transactions per 10 minutes, and a request costs two for
+each day asked, whatever the bbox (a 5-day request: 10).
 """
 
 from __future__ import annotations

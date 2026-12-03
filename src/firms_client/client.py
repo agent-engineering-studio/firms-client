@@ -237,7 +237,8 @@ async def fetch_area_range(
     """Detections from ``start`` to ``end`` (both included), in 5-day requests.
 
     The windows are fetched one after the other, to stay gentle with the
-    MAP_KEY's transaction limit; pass a ``retry`` policy for long ranges.
+    MAP_KEY's transaction limit (two transactions per day of the range, of
+    5,000 per 10 minutes); pass a ``retry`` policy for long ranges.
     Use an ``*_SP`` source for anything older than a few months.
     """
     out: list[Hotspot] = []

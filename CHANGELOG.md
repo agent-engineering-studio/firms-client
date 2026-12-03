@@ -6,6 +6,57 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+The area API and `ClaudeWriter` checked against the live services on
+2026-12-03 (#14, #24).
+
+### Added
+
+- `bulletin_facts(..., season_of=...)`: what the anomaly counts, stored as
+  `season.of`. Without it, Opus 5.5 gave a national count to the region of
+  the event, or to "the area", in 10 of 12 drafts; with it, in none of 12.
+- `benchmarks/bulletins.py` and `benchmarks/bulletins.json`: an eval set of
+  24 real events of the Italian archives, 2023-2025 (wildfires, crop
+  burning, cropland, mixed land, Taranto, Priolo, Etna, Stromboli; half
+  with the month's anomaly, half in Italian), with the places of GeoNames
+  `cities5000`. `run` drafts them with Claude (paid), `score` reads the
+  saved runs in `benchmarks/bulletins-runs.json`: grounded at the first
+  draft and after the retry, problems by kind, directions, tokens, cost.
+- Live tests (`pytest -m live`): the date starts the window, the four
+  `*_NRT` sources have no `type` and `VIIRS_SNPP_SP` / `MODIS_SP` do, a
+  31-day `fetch_area_range` is 7 requests with no duplicate row and both
+  edge days, the default source is up to date; with `ANTHROPIC_API_KEY`
+  and the `claude` extra, one grounded bulletin on a real event.
+
+### Changed
+
+- The default near-real-time source of `firms area`, `area_digest` and the
+  demo page (`FIRMS_UI_NRT_SOURCE`) is `VIIRS_NOAA20_NRT`, no longer
+  `VIIRS_SNPP_NRT`: FIRMS's data availability gave 2026-11-02 as the last
+  day of `VIIRS_SNPP_NRT` on 2026-12-03, while NOAA-20 ran to that day, and
+  the missing-data table listed none of the days in between.
+- The bulletin prompt says how to read `direction` (where the fire is,
+  seen from the place) and that a share may be written as a percentage.
+  On 8 events, Opus 5.5 at medium effort got 5 of 40 directions wrong
+  before, 0 of 41 after.
+- README: FIRMS counts two transactions per day asked, whatever the box (a
+  5-day request costs 10; `map_key_status` costs none); the `*_SP` sources
+  carry `type`; a country's static mask leaves the rows of the other
+  countries of the box untyped (over `6,36,19,47.6`, 40 of the 56 NOAA-20
+  rows of 5 days left without `type` were in Algeria, Tunisia, Croatia and
+  Bosnia); the traps table records the check of 2026-12-03.
+
+### Fixed
+
+- `check_grounding` no longer rejects a share written as a percentage
+  (0.463 as "46%" or "46,3%"): every one of the 46 problems it found in 24
+  first drafts of Opus 5.5 was that, and 13 of 24 bulletins cost a second
+  request for nothing. Rounding is half-up too ("29%" for 0.285).
+- `check_grounding` reads times as "11.23", dates as "22.07.2025", years as
+  "'25" and thousands with a no-break space, and accepts them only when
+  they are those of the facts; negative numbers ("-0,4", "−0.4") are
+  checked, with the sign free, instead of skipped; a place named in
+  `season.of` is in the facts.
+
 ## [0.12.0] - 2026-11-29
 
 The library handles data only: a tool server for assistants lives in another

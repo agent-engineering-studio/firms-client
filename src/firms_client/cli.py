@@ -130,7 +130,7 @@ def _parser() -> argparse.ArgumentParser:
     area.add_argument("--bbox", type=_bbox, required=True, metavar="W,S,E,N")
     area.add_argument(
         "--source",
-        default="VIIRS_SNPP_NRT",
+        default="VIIRS_NOAA20_NRT",
         help=f"one of {', '.join(NRT_SOURCES + SP_SOURCES)}",
     )
     area.add_argument(
