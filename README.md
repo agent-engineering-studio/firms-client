@@ -908,6 +908,54 @@ static detections the mask misses with every year of history, it finds 11
 of 44, at the cost of 17 vegetation detections. Precision stays near 85-91%
 for both: part of FIRMS's own `type` 0 falls inside static cells.
 
+The same test on other countries, with the same rules (learnt on 2012-2024,
+2025 with its `type` hidden; `uv run python docs/evaluate_mask.py <Country> 2025`):
+
+| 2025, `type` hidden | static caught | precision | type 0 masked | of them at FIRMS sites | static left by `select()` | mask built in | mask file |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Italy | 99.3% | 91.2% | 3.2% (556 / 17,533) | 78% | 40 of 4,635 | 0.6 s | 0.3 MB |
+| Greece | 96.6% | 84.7% | 2.4% (91 / 3,759) | 75% | 18 of 521 | 0.2 s | 0.1 MB |
+| Spain | 99.4% | 86.8% | 1.8% (499 / 27,444) | 85% | 21 of 3,234 | 0.7 s | 0.2 MB |
+| Portugal | 99.3% | 86.2% | 0.3% (43 / 13,330) | 98% | 2 of 270 | 0.2 s | 0.1 MB |
+| France | 99.7% | 91.0% | 12.3% (540 / 4,403) | 82% | 16 of 5,358 | 0.4 s | 0.1 MB |
+| Turkey | 97.5% | 92.7% | 3.6% (972 / 26,722) | 84% | 310 of 12,406 | 1.5 s | 0.5 MB |
+| United_States | 96.5% | 89.0% | 3.0% (11,197 / 376,029) | 76% | 3,236 of 81,792 | 14 s | 7.7 MB |
+
+"At FIRMS sites": in a cell where FIRMS itself types other detections
+1-3, in the archives or in 2025, so a refinery or a steelworks whose
+detections FIRMS types now 0, now 2. "Mask built in" is
+`build_static_mask` on rows already read, on a machine shared with other
+jobs; reading the archives costs more: 2-14 s for the European countries,
+102 s for the United States, whose 13 archives are 570 MB and 6.7 million
+rows (136 s in all, 406 s with the first download, and a peak of 4.7 GB of
+memory).
+
+With the volcanic rule (not learnt, within 8 km of an active volcano) the
+rows of Italy, Spain (3 rows, on the Canaries) and the United States (701
+rows, 615 of them type 0) change; precision on the learnt cells alone is
+unchanged: 91.6 %, 86.9 % and 89.5 %. Greece, Portugal, France and Turkey
+have no row within the radius in 2025.
+
+Where the defaults look worse, the reason is not the rules:
+
+- **France, 12.3 % type 0 masked**: France has few vegetation fires
+  (4,403 type-0 detections in 2025, against 17,533 in Italy), so the same
+  number of mistakes weighs four times as much. In absolute terms they are
+  as many as in Italy (540 and 530), and they sit on industrial sites the
+  mask knows (82 % at places FIRMS types 1-3 at other times; by
+  OpenStreetMap, the largest are the refineries and chemical plants of
+  Dunkirk, Lavéra, Gonfreville by Le Havre, Feyzin and Donges), where
+  FIRMS types the same place now 0, now 2.
+- **Turkey, 310 static detections left**: most of them are sources younger
+  than the `persistent` rule allows (6 years). The two largest, near Soma
+  (39.12, 27.53) and Aliağa (38.76, 26.94), burnt from 2023 and 2024 and
+  FIRMS typed them 0 until 2025; the mask has nothing to learn them from.
+  `MaskRules(persistent_years=4)` catches 98.7 % instead of 97.5 % (it
+  misses 169 static detections instead of 318), masking 3.9 % of type 0
+  instead of 3.6 %; in Italy and France it changes nothing. Measured on 2025 alone,
+  so it is an option, not a new default:
+  `fetch_static_mask(client, "Turkey", rules=MaskRules(persistent_years=4))`.
+
 ### Is this season unusual?
 
 `season_anomaly` puts a year, or a month of it, against every other
@@ -945,22 +993,71 @@ with WorldCover() as land:
 
 | `kind` | When |
 |---|---|
-| `wildfire` | natural vegetation (trees, shrubs, grassland, wetland) ≥ 50% |
-| `crop_burning` | cropland ≥ 70%, natural ≤ 15%, at most 15 hotspots over 2 days |
-| `cropland_fire` | the same land, but a larger or longer event |
+| `wildfire` | natural vegetation (trees, shrubs, grassland, wetland) ≥ 60% |
 | `other` | built-up or bare ground ≥ 50% |
+| `crop_burning` | cropland ≥ 40%, at most 15 hotspots over 2 days |
+| `cropland_fire` | the same land, but a larger or longer event |
 | `mixed`, `unknown` | none of the above; no land cover (the sea) |
 
-The thresholds are in `BurningRules`. It is a heuristic that says what the
-map says under the pixels, not a validated classifier.
+The thresholds are in `BurningRules`; up to 0.12.0 they were natural ≥ 50%
+and cropland ≥ 70% with natural ≤ 15%. They say what the map says under the
+pixels, not why the land burnt.
+
+**Measured against the EFFIS burnt areas**
+([`docs/validate_burning.py`](./docs/validate_burning.py)). The truth is
+the EFFIS burnt-area database (© European Union, CC BY 4.0): perimeters
+mapped from satellite images, each with the CORINE shares of the land that
+burnt. A perimeter at least 90 % agricultural is *cropland*, at least 90 %
+natural is *natural*; the event is the VIIRS detections inside it. The
+rules were chosen on Italy 2016-2020 and scored on 2021-2025, which the
+choice never saw:
+
+| Italy 2021-2025, 1,196 burnt areas VIIRS saw | precision | recall |
+|---|---:|---:|
+| `wildfire` on natural land (1,108), rules now | 94.5% (1,091 / 1,154) | 98.5% |
+| `wildfire`, rules of 0.12.0 | 94.1% (1,094 / 1,163) | 98.7% |
+| `crop_burning` or `cropland_fire` on cropland (88), rules now | 62.5% (25 / 40) | 28.4% |
+| crop, rules of 0.12.0 | 75.0% (3 / 4) | 3.4% |
+
+Precision is among the pure perimeters, where natural outnumbers cropland
+about 12 to 1: it is not the precision over every event of a season.
+The old rules almost never said crop on a field fire because WorldCover
+does not see most of what CORINE calls agricultural: under the cropland
+perimeters it reads 49 % grassland (pastures, fallow), 24 % trees (olive
+groves, orchards) and only 22 % cropland, against 2 % under the natural
+ones. Counting grassland as crop does not help: the best rules of that
+kind on 2016-2020 lost 16 points of wildfire recall on 2021-2025, with crop
+precision at 22 %. So grassland stays natural; what changed is how much
+cropland it takes (40 %) and that natural vegetation under 60 % no longer
+blocks the crop rule. One caveat on the method: the constraint that picked
+these rules (wildfire recall at least 95 % on 2016-2020) was added after
+that first test, so their 2021-2025 numbers are not fully blind; the
+script prints both picks. Most fires on cropland still come out `wildfire` or
+`mixed`; what the rule says `crop` is right about two times in three.
+What EFFIS cannot check: why a field burnt (stubble burning or an
+accident: `crop_burning` and `cropland_fire` differ only by the size of
+the event), and fires under ~30 ha, which it rarely maps.
 
 On Italy 2025 ([`docs/landcover_italy.py`](./docs/landcover_italy.py), 400
-events: 2 s on the downloaded tiles, 36-42 s from the bucket, see below):
+events: 2 s on the downloaded tiles, 36-42 s from the bucket, see below),
+with the rules of 0.12.0 in brackets:
 
 | VIIRS events, Italy 2025 | wildfire | mixed | crop burning | cropland fire | other |
 |---|---:|---:|---:|---:|---:|
-| the 100 largest | 75% | 14% | 10% | 1% | – |
-| 300 at random | 48% | 25% | 15% | – | 12% |
+| the 100 largest | 69% (75%) | – (14%) | 26% (10%) | 5% (1%) | – |
+| 300 at random | 39% (48%) | 6% (25%) | 42% (15%) | – | 12% (12%) |
+
+What the 12 % `other` are (36 of the 300): not quarries, landfills or
+beaches, but the faintest detections. 26 are a single hotspot, 26 seen by
+day only, with a median FRP of 3.3 MW; all 36 are on built-up land. 11
+fall in or next to a cell the static mask of 2012-2024 knows; 30 are
+north of 44° N, mostly in the towns and industrial areas of the Po plain.
+Some of the night ones sit on steelworks (Taranto, Piombino). The others,
+a weak pixel on a roof or a yard by day, may be small industrial heat or a
+false alarm of the hot surface; there is no truth to tell them apart, and
+the label `other` says just that. (Before the volcanic rule the sample
+was another draw of 300: 47 `other`, 43 single, 33 by day, the night ones
+at the Sarroch refinery, the Terni steelworks and Colleferro.)
 
 Crop burning comes from June to October, after the harvest; the clearest
 cases are on the Apulian plain, on 92-96% cropland. The Etna lava flow of
@@ -1308,10 +1405,10 @@ when the score is `None`, and a `level` on the shared cut-offs (fair from
 
 * `static`: 0 in a cell the static mask learnt (industry, flares, volcanoes);
 * `land`: WorldCover around the place, by the rules of `classify_burning`:
-  natural vegetation or cropland 1; a mix of cropland and grassland 0.3,
-  where crop burning and wildfire cannot be told apart (three of four fires
-  on agricultural land came out `mixed` in the benchmark); built-up or bare
-  ground 0.2; mostly water or snow 0.
+  natural vegetation or cropland 1; a mix with less than 60 % natural
+  vegetation and less than 40 % cropland 0.3, where crop burning and
+  wildfire cannot be told apart; built-up or bare ground 0.2; mostly water
+  or snow 0.
 
 The score is the lowest part known, reliable from 0.5. With no part known
 it is `None`, **not measured**: never 0, never 1. From a shell:
@@ -1351,13 +1448,13 @@ from each source, never from FIRMS; a check that fails stays in the table.
 | tirreno | with no mask and no land cover: not measured | not measured | not measured | ✅ |
 | season-2021 | among the three worst years of 2012-2025 | rank ≤ 3 | 3 | ✅ |
 | season-2017 | among the three worst years of 2012-2025 | rank ≤ 3 | 1 | ✅ |
-| sindia-2021 | classified as a fire on cropland | crop_burning or cropland_fire | mixed: cropland 59%, natural vegetation 41% | ❌ |
+| sindia-2021 | classified as a fire on cropland | crop_burning or cropland_fire | crop_burning: cropland 59%, natural vegetation 41%, 1 hotspots over 1 day | ✅ |
 | sindia-2021 | per cell: mostly cropland under the fire-days | cropland under the fire-days ≥ 0.5 | 0.593 | ✅ |
 | polizzi-2022 | classified as a fire on cropland | crop_burning or cropland_fire | no detection inside the perimeter | ❌ |
 | polizzi-2022 | per cell: mostly cropland under the fire-days | cropland under the fire-days ≥ 0.5 | not measured | ❌ |
-| pietraperzia-2023 | classified as a fire on cropland | crop_burning or cropland_fire | mixed: cropland 71%, natural vegetation 29% | ❌ |
+| pietraperzia-2023 | classified as a fire on cropland | crop_burning or cropland_fire | crop_burning: cropland 71%, natural vegetation 29%, 1 hotspots over 1 day | ✅ |
 | pietraperzia-2023 | per cell: mostly cropland under the fire-days | cropland under the fire-days ≥ 0.5 | 0.707 | ✅ |
-| aragona-2024 | classified as a fire on cropland | crop_burning or cropland_fire | mixed: cropland 62%, natural vegetation 38% | ❌ |
+| aragona-2024 | classified as a fire on cropland | crop_burning or cropland_fire | crop_burning: cropland 62%, natural vegetation 38%, 15 hotspots over 2 days | ✅ |
 | aragona-2024 | per cell: mostly cropland under the fire-days | cropland under the fire-days ≥ 0.5 | 0.578 | ✅ |
 | irsina-2025 | classified as a fire on cropland | crop_burning or cropland_fire | cropland_fire: cropland 88%, natural vegetation 12%, 21 hotspots over 1 day | ✅ |
 | irsina-2025 | per cell: mostly cropland under the fire-days | cropland under the fire-days ≥ 0.5 | 0.86 | ✅ |
@@ -1377,7 +1474,7 @@ from each source, never from FIRMS; a check that fails stays in the table.
 | san-giovanni-rotondo-2025 | natural land: a detection here can be read as a fire | score ≥ 0.5 | 1 | ✅ |
 | san-giovanni-rotondo-2025 | per cell: almost no cropland under the fire-days | cropland under the fire-days ≤ 0.1 | 0 | ✅ |
 
-**36 of 41** checks pass.
+**39 of 41** checks pass.
 
 The Etna lava flow ([#15](https://github.com/agent-engineering-studio/firms-client/issues/15))
 passes now: FIRMS types 44 % of its detections as vegetation fires, and
@@ -1388,17 +1485,20 @@ What the failures say:
 
 - **Fires on cropland** ([#17](https://github.com/agent-engineering-studio/firms-client/issues/17)):
   where EFFIS says the land was at least 90 % agricultural (CORINE),
-  `classify_burning` gets 1 of 4 right. The other three come out `mixed`:
-  WorldCover sees 59-71 % cropland and 29-37 % grassland (pasture and
-  fallow land, which CORINE counts as agricultural), and the rule allows at
-  most 15 % natural vegetation. Two of the three rest on a single detection
-  inside the perimeter (Sindia, Pietraperzia), Aragona on fifteen. Wildfires on natural land are right 5 of 5. The thresholds are
-  not changed here: tuned on these cases, they would test nothing; they
-  will be fitted on the perimeters of earlier years and tested on these.
-  The continuous share does what the rule cannot: per 1 km cell
-  (`cell_stats()`), the cropland under the fire-days is 0.58-0.86 on the
-  four agricultural fires FIRMS saw and 0-0.004 on the five wildfires. A
-  model can use that number; a yes-or-no label throws it away.
+  `classify_burning` gets 4 of 4 right that FIRMS saw, and wildfires on
+  natural land 5 of 5. Up to 0.12.0 it got 1 of 4: Sindia, Pietraperzia
+  and Aragona came out `mixed` (WorldCover 59-71 % cropland, the rest
+  grassland, against a limit of 15 % natural vegetation). The thresholds
+  were then fitted on the EFFIS perimeters of 2016-2020, never on these
+  cases, and scored on all of 2021-2025 (see *Crop burning or wildfire?*):
+  on these ten cases they were not tuned. Two of the three rest on a single
+  detection inside the perimeter (Sindia, Pietraperzia), and all three are
+  called `crop_burning` because few detections fell inside: the split
+  between `crop_burning` and `cropland_fire` is by the event's size, and
+  EFFIS cannot check it. The continuous share says more than the label: per
+  1 km cell (`cell_stats()`), the cropland under the fire-days is 0.58-0.86
+  on the four agricultural fires FIRMS saw and 0-0.004 on the five
+  wildfires. A model can use that number; a yes-or-no label throws it away.
 - **A fire FIRMS missed**: Polizzi Generosa, 6 July 2022, 876 ha by EFFIS,
   and not one VIIRS S-NPP detection inside the perimeter in three days
   (Sindia, 914 ha, has three). The library cannot classify what it did not
@@ -1542,8 +1642,9 @@ the 2025 Italian archives.
 
 - 🌍 **More archives**: per-country files for other products, if FIRMS
   publishes them; a list of the country names FIRMS accepts.
-- 🌋 **Masks for more countries**, measured with `docs/evaluate_mask.py`;
-  the volcano radius measured on volcanoes other than Etna.
+- 🌋 **Masks for more countries** outside the Mediterranean and the United
+  States (Australia, Canada), measured with `docs/evaluate_mask.py`; the
+  volcano radius measured on volcanoes other than Etna.
 - 📓 **Notebooks**: a national fire history, a burnt-area comparison.
 
 The full plan, including the AI features (answers for assistants, a learned

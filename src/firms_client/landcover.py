@@ -8,9 +8,9 @@ and :func:`classify_burning` applies a few explicit rules:
 
 * ``wildfire``: mostly natural vegetation (trees, shrubs, grassland,
   wetland);
-* ``crop_burning``: mostly cropland, almost no natural vegetation, and a
+* ``crop_burning``: not mostly natural, a good share of cropland, and a
   small, short event;
-* ``cropland_fire``: mostly cropland but large or long: a field fire that
+* ``cropland_fire``: the same land but large or long: a field fire that
   grew, or one that may reach the vegetation around it;
 * ``other``: mostly built-up or bare ground (landfills, quarries, industry
   the mask did not know);
@@ -20,8 +20,13 @@ and :func:`classify_burning` applies a few explicit rules:
   Etna WorldCover sees vegetation on the flanks, and the lava flow of
   February 2025 read as a wildfire, natural vegetation 86 %.
 
-The rules are a heuristic, not a validated classifier: they say what the
-map says under the pixels, and the thresholds are in :class:`BurningRules`.
+The rules say what the map says under the pixels, and the thresholds are
+in :class:`BurningRules`. They were fitted on the EFFIS burnt areas of
+Italy 2016-2020 and tested on 2021-2025 (``docs/validate_burning.py``):
+``wildfire`` on natural land, precision 94.5 % and recall 98.5 %; a crop
+kind on cropland, 62.5 % and 28.4 %, since WorldCover reads most of the
+land CORINE calls agricultural (pastures, olive groves) as grassland or
+trees. They say what land burnt, not why.
 
 :class:`WorldCover` reads ESA WorldCover 10 m (2021, v200), open data under
 CC BY 4.0, straight from its public bucket with HTTP range requests: only
@@ -91,11 +96,18 @@ class LandCover(Protocol):
 
 @dataclass(frozen=True, slots=True)
 class BurningRules:
-    """The thresholds of :func:`classify_burning`."""
+    """The thresholds of :func:`classify_burning`.
 
-    natural_share: float = 0.5
-    crop_share: float = 0.7
-    crop_natural_max: float = 0.15
+    The defaults were chosen on the EFFIS burnt areas of Italy 2016-2020
+    (``docs/validate_burning.py``); up to 0.12.0 they were 0.5, 0.7 and
+    0.15. ``crop_natural_max`` 1.0 sets no limit of its own: land with
+    ``natural_share`` of natural vegetation is a wildfire before the crop
+    rule is tried.
+    """
+
+    natural_share: float = 0.6
+    crop_share: float = 0.4
+    crop_natural_max: float = 1.0
     crop_max_days: int = 2
     crop_max_hotspots: int = 15
     artificial_share: float = 0.5
@@ -164,10 +176,10 @@ def land_kind(shares: dict[int, float], rules: BurningRules | None = None) -> tu
     artificial = sum(v for cls, v in shares.items() if cls in ARTIFICIAL)
     if natural >= rules.natural_share:
         return "natural", f"natural vegetation {_pct(natural)}"
+    if artificial >= rules.artificial_share:  # before the crop rule, which can ask for less
+        return "artificial", f"built-up or bare ground {_pct(artificial)}"
     if crop >= rules.crop_share and natural <= rules.crop_natural_max:
         return "cropland", f"cropland {_pct(crop)}, natural vegetation {_pct(natural)}"
-    if artificial >= rules.artificial_share:
-        return "artificial", f"built-up or bare ground {_pct(artificial)}"
     return "mixed", f"cropland {_pct(crop)}, natural vegetation {_pct(natural)}"
 
 

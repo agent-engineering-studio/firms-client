@@ -72,8 +72,10 @@ asyncio.run(main())
   `mask = await fetch_static_mask(client, "Italy", today=date.today())`,
   `with WorldCover.synced() as land: ...`.
 - What burnt: `classify_burning(event, land)`: `wildfire`, `crop_burning`,
-  `cropland_fire`, `mixed`, `other`, `unknown`. A heuristic from the land,
-  not the cause. In async code `await classify_burning_async(event, land)`
+  `cropland_fire`, `mixed`, `other`, `volcanic`, `unknown`. From the land,
+  not the cause: against EFFIS burnt areas, `wildfire` is right 94 % of
+  the time, but only 28 % of fires on farmland come out as a crop kind.
+  In async code `await classify_burning_async(event, land)`
   (a thread). For many events, `await download_worldcover(bbox)` first and
   read the local tiles: 400 Italian events took 36-42 s from the bucket and
   2 s from local tiles (2026-12-03).

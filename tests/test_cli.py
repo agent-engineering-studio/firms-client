@@ -223,13 +223,14 @@ def test_trust_command(capsys: pytest.CaptureFixture[str], monkeypatch: pytest.M
             return None
 
         def shares(self, latitude: float, longitude: float, radius_m: float) -> dict[int, float]:
-            return {40: 0.6, 30: 0.4}
+            return {40: 0.3, 30: 0.5, 50: 0.2}
 
     monkeypatch.setattr(landcover.WorldCover, "synced", classmethod(lambda cls: Fields()))
     assert main(["trust", "40.5", "17.2", "--area-ha", "50"], transport=TRANSPORT) == 0
     out = capsys.readouterr().out
     assert out.startswith("score 0.3: not reliable\n")
-    assert "cannot be told apart" in out and "land cover: cropland 60%, grassland 40%" in out
+    assert "cannot be told apart" in out
+    assert "land cover: grassland 50%, cropland 30%, built_up 20%" in out
     assert "of the fires of 30 to 100 ha" in out
 
     assert main(["trust", "40.5", "17.2", "--no-land"], transport=TRANSPORT) == 0
