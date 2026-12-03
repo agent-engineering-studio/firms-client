@@ -155,6 +155,14 @@ from firms_client.training import (
     grid_cells,
     write_training_csv,
 )
+from firms_client.volcanoes import (
+    VOLCANO_RADIUS_KM,
+    VOLCANO_SOURCE,
+    NearVolcano,
+    Volcano,
+    active_volcanoes,
+    near_volcano,
+)
 
 __version__ = version("firms-client")
 
@@ -182,6 +190,8 @@ __all__ = [
     "TYPE_NAMES",
     "VEGETATION_FIRE",
     "VIIRS_SNPP",
+    "VOLCANO_RADIUS_KM",
+    "VOLCANO_SOURCE",
     "WORLDCOVER_CLASSES",
     "WORLDCOVER_DIR",
     "Anomaly",
@@ -206,6 +216,7 @@ __all__ = [
     "LaeaGrid",
     "MaskRules",
     "MissingDays",
+    "NearVolcano",
     "Note",
     "Place",
     "Reliability",
@@ -216,8 +227,10 @@ __all__ = [
     "StaticModel",
     "SyncReport",
     "TrainingBalance",
+    "Volcano",
     "WorldCover",
     "__version__",
+    "active_volcanoes",
     "anomaly",
     "answer_client",
     "archive_digest",
@@ -278,6 +291,7 @@ __all__ = [
     "map_key_from_env",
     "map_key_status",
     "missing_days",
+    "near_volcano",
     "nearest_places",
     "note_facts",
     "note_text",

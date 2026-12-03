@@ -31,6 +31,7 @@ from typing import TYPE_CHECKING, Any, Literal, Protocol
 
 from firms_client.events import FireEvent
 from firms_client.summary import ATTRIBUTION, TYPE_NAMES
+from firms_client.volcanoes import VOLCANO_RADIUS_KM, near_volcano
 
 Effort = Literal["low", "medium", "high", "xhigh", "max"]
 
@@ -81,7 +82,9 @@ Use only numbers and place names that are in the facts. You may round a
 number, but do not compute new ones (no sums, no areas, no percentages that
 are not given). Do not guess the cause of the fire, wind, people at risk or
 damage: the facts do not say. If a static-source verdict is given, say
-plainly that the place is a known industrial site or volcano.
+plainly that the place is a known industrial site or volcano. If a volcano
+is given, say plainly that the event is near an active volcano: its heat
+may be lava or a vent, not a vegetation fire.
 """
 
 
@@ -145,8 +148,13 @@ def bulletin_facts(
     source: str | None = None,
     region: str | None = None,
     nearest: int = 3,
+    volcano_km: float | None = VOLCANO_RADIUS_KM,
 ) -> dict[str, Any]:
-    """Everything a bulletin may say about ``event``, as JSON-ready facts."""
+    """Everything a bulletin may say about ``event``, as JSON-ready facts.
+
+    ``volcano`` is the active volcano within ``volcano_km`` of part of the
+    event (:mod:`firms_client.volcanoes`), or ``None``.
+    """
     first, last = event.hotspots[0], event.hotspots[-1]
     facts: dict[str, Any] = {
         "event": {
@@ -161,6 +169,7 @@ def bulletin_facts(
         "source": source,
         "nearest_places": nearest_places(event.latitude, event.longitude, places, k=nearest),
         "static_source": None,
+        "volcano": None,
         "season": anomaly.as_dict() if anomaly is not None else None,
         "land_cover": burning.as_dict() if burning is not None else None,
         "caveats": [
@@ -176,11 +185,24 @@ def bulletin_facts(
             "What burns is inferred from a land-cover map (ESA WorldCover 2021) under the "
             "detections, not observed: fields and forests may have changed since."
         )
+    if volcano_km is not None:
+        near = [near_volcano(h.latitude, h.longitude, radius_km=volcano_km) for h in event.hotspots]
+        close = [n for n in near if n is not None]
+        if close:
+            nearest_one = min(close, key=lambda n: n.distance_km)
+            facts["volcano"] = {
+                **nearest_one.as_dict(),
+                "share_of_event": round(len(close) / len(near), 2),
+            }
+            facts["caveats"].append(
+                f"Part of this event is near an active volcano ({nearest_one.volcano.name}): "
+                "lava flows and vents are hot, and are not vegetation fires."
+            )
     if mask is not None:
         verdicts = [mask.verdict(h) for h in event.hotspots]
         found = [v for v in verdicts if v is not None]
         if found:
-            top = max(found, key=lambda v: v.fire_days)
+            top = max(found, key=lambda v: v.fire_days or 0)
             facts["static_source"] = {
                 "type": TYPE_NAMES.get(top.detection_type, "static_land_source"),
                 "reason": top.reason,

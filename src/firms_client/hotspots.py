@@ -37,6 +37,8 @@ from dataclasses import dataclass
 from datetime import date
 from typing import TYPE_CHECKING, Literal
 
+from firms_client.volcanoes import VOLCANO_RADIUS_KM, near_volcano
+
 if TYPE_CHECKING:
     from firms_client.mask import StaticMask
 
@@ -165,11 +167,15 @@ def select(
     min_confidence: ConfidenceLevel = "nominal",
     min_confidence_pct: int | None = None,
     min_frp_mw: float = 0.0,
+    volcano_km: float | None = VOLCANO_RADIUS_KM,
 ) -> list[Hotspot]:
     """Keep the detections that look like fires.
 
     * ``vegetation_only`` drops ``type`` 1-3 (volcanoes, industry, offshore);
-      a row without ``type`` is kept, since it cannot be judged;
+      a row without ``type`` is kept, since it cannot be judged. It also
+      drops any row within ``volcano_km`` of the summit of an active volcano
+      (:mod:`firms_client.volcanoes`), whatever its ``type``: FIRMS calls
+      part of a lava flow ``type`` 0. ``volcano_km=None`` keeps them;
     * the confidence bar is ``min_confidence`` for VIIRS levels, and
       ``min_confidence_pct`` for MODIS percentages when given (otherwise the
       percentage is mapped with :func:`confidence_level`). A missing
@@ -181,6 +187,12 @@ def select(
     out = []
     for h in hotspots:
         if vegetation_only and h.is_vegetation_fire is False:
+            continue
+        if (
+            vegetation_only
+            and volcano_km is not None
+            and near_volcano(h.latitude, h.longitude, radius_km=volcano_km) is not None
+        ):
             continue
         if not _confident(h.confidence, min_confidence, min_confidence_pct):
             continue

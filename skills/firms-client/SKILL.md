@@ -98,7 +98,10 @@ asyncio.run(main())
    not published, a place with no mask and no land, a cell on a static
    source). Never write it as 0, never fill it with 0 in a dataframe.
 6. **A lava flow outside the volcano mask is `type` 0.** Etna, February
-   2025: combine the land cover (bare rock) with the mask.
+   2025: 41 of 94 detections. `select()` drops what is within 8 km of the
+   summit of an active volcano (`near_volcano`, Smithsonian GVP list), and
+   `classify_burning` says `volcanic`. Vesuvius is not on the list: its
+   slopes burn as wildfires.
 7. **WorldCover reads pasture and fallow land as grassland.** Agricultural
    fires come out `mixed` or with a low cropland share (0.58-0.86 on fires
    EFFIS calls 90 % agricultural); wildfires never come out high.

@@ -20,7 +20,7 @@ queries the **near-real-time area API**, and does the parsing that tells a
 
 ```python
 rows = await fetch_archive(client, VIIRS_SNPP, 2025, "Italy")  # 23,349 detections, no key
-fires = select(rows)  # 14,880 vegetation fires
+fires = select(rows)  # 14,805 vegetation fires
 ```
 
 One dependency: `httpx`. Website: **[agentengineering.it/firms-client](https://agentengineering.it/firms-client/)**, with the [roadmap](https://agentengineering.it/firms-client/roadmap.html).
@@ -448,7 +448,7 @@ whole archive is the ILVA steelworks in Taranto, with **3,308 fire-days**.
 | Italy, 2025 | Detections | Vegetation (0) | Volcano (1) | Industry (2) | Offshore (3) | `select()` keeps |
 |---|---:|---:|---:|---:|---:|---:|
 | MODIS | 5,076 | 3,414 | 21 | 1,635 | 6 | 3,315 |
-| VIIRS S-NPP | 23,349 | 17,533 | 633 | 4,277 | 906 | 14,880 |
+| VIIRS S-NPP | 23,349 | 17,533 | 633 | 4,277 | 906 | 14,805 |
 
 The difference is starkest in winter, when there are few real fires and
 the factories keep burning:
@@ -526,7 +526,9 @@ Rows without coordinates, date or a valid time are skipped.
 flowchart TD
     H["Hotspot"] --> T{"vegetation_only and<br/>type is 1, 2 or 3?"}
     T -->|yes| D1["❌ dropped<br/>volcano · industry · offshore"]
-    T -->|"no (type 0, or no type)"| C{"confidence"}
+    T -->|"no (type 0, or no type)"| V{"vegetation_only and within<br/>volcano_km of an active volcano?"}
+    V -->|yes| D4["❌ dropped<br/>volcanic"]
+    V -->|no| C{"confidence"}
     C -->|missing| F
     C -->|"VIIRS level"| L{"≥ min_confidence?<br/>(nominal)"}
     C -->|"MODIS %"| P{"≥ min_confidence_pct?<br/>else mapped: &lt;30 low,<br/>30-79 nominal, 80+ high"}
@@ -540,9 +542,18 @@ flowchart TD
 ```
 
 `select(rows, vegetation_only=True, min_confidence="nominal",
-min_confidence_pct=None, min_frp_mw=0.0)`:
+min_confidence_pct=None, min_frp_mw=0.0, volcano_km=8.0)`:
 
 - a row **without `type`** is kept, since it cannot be judged;
+- a row within **8 km of the summit of an active volcano** is dropped,
+  whatever its `type`: FIRMS types part of a lava flow `0` (Etna, February
+  2025: 41 of 94 detections). The volcanoes are those with an eruption
+  since 2012 in the Smithsonian Global Volcanism Program's *Volcanoes of the
+  World* (174; in Italy Etna and Stromboli, not Vesuvius), and
+  `near_volcano(lat, lon)` says which. Within 8 km of Etna's summit 33 % of
+  the `type` 0 detections of 2012-2025 fall in June-September, against 80 %
+  for Italy: they burn all year, as lava does. Beyond 10 km it is 75-92 %,
+  and those fires are kept. `volcano_km=None` keeps everything;
 - a **missing confidence** is kept: losing a real fire is worse than keeping
   a doubtful pixel;
 - `confidence_level("87")` → `"high"`, `confidence_level("n")` → `"nominal"`:
@@ -752,7 +763,7 @@ for e in events[:3]:
     print(e.start, e.days, "days", e.size, "hotspots", f"{e.total_frp_mw:.0f} MW", e.bbox)
 ```
 
-On Italy in 2025 the 14,880 VIIRS fires make 8,250 events.
+On Italy in 2025 the 14,805 VIIRS fires make 8,228 events.
 
 ### A digest for people and LLMs
 
@@ -800,15 +811,20 @@ How well does it work? The mask was learned on Italy 2012-2024, then the
 
 | Italy 2025, `type` hidden | |
 |---|---:|
-| static detections (FIRMS type 1-3) caught | **99.3%** (5,773 / 5,816) |
+| static detections (FIRMS type 1-3) caught | **99.3%** (5,775 / 5,816) |
 | of those, with the right type | 97.1% |
-| precision | 91.6% |
-| FIRMS type 0 masked | 3.0% (530 / 17,533) |
-| `select()` without the mask | 20,605 fires, 5,725 of them static |
-| `select()` with the mask | 14,430 fires, **42** of them static |
+| precision | 91.2% (91.6% on the learnt cells) |
+| FIRMS type 0 masked | 3.2% (556 / 17,533) |
+| `select()` without the mask | 19,440 fires, 4,635 of them static |
+| `select()` with the mask | 14,402 fires, **40** of them static |
 
 Part of the "type 0 masked" are not mistakes: the Etna lava flow of
-February 2025, and type-0 detections inside the Taranto steelworks.
+February 2025, and type-0 detections inside the Taranto steelworks. 29
+rows are labelled by the volcanic rule, which is not learnt (`volcanic`:
+within 8 km of an active volcano, when the cell itself is not static): 26
+of them FIRMS types 0, all on Etna (13 in February, 4 in April, 9 in
+August). On the cells the mask learnt, precision is 91.6%, as before the
+rule.
 
 ### A new flare, or a country with no history
 
@@ -915,14 +931,15 @@ events: 2 s on the downloaded tiles, 36-42 s from the bucket, see below):
 
 | VIIRS events, Italy 2025 | wildfire | mixed | crop burning | cropland fire | other |
 |---|---:|---:|---:|---:|---:|
-| the 100 largest | 76% | 14% | 9% | 1% | – |
-| 300 at random | 48% | 23% | 13% | – | 16% |
+| the 100 largest | 75% | 14% | 10% | 1% | – |
+| 300 at random | 48% | 25% | 15% | – | 12% |
 
 Crop burning comes from June to October, after the harvest; the clearest
-cases are on the Apulian plain, on 92-96% cropland. One limit shows up
-too: the Etna lava flow of February 2025 reads as `wildfire`, since the map
-sees the vegetation on the volcano's flanks. Use the land cover together
-with the static-source mask, which catches it.
+cases are on the Apulian plain, on 92-96% cropland. The Etna lava flow of
+February 2025, without the volcanic rule the largest "wildfire" of the
+year (the map sees vegetation on the volcano's flanks, 86%), is `volcanic`:
+`classify_burning` says so when at least half of an event's hotspots are
+within 8 km of an active volcano, and `select()` drops them before.
 
 Reading from the bucket costs about half a second per new 1024-pixel
 block: fine for alerts, slow for a country's whole year. For bulk work,
@@ -1247,8 +1264,8 @@ from each source, never from FIRMS; a check that fails stays in the table.
 | taranto | with the archive's type: almost nothing kept | share kept ≤ 0.05 | 0.034 | ✅ |
 | taranto | type hidden, as in the area API: the mask drops it | share kept ≤ 0.05 | 0 | ✅ |
 | taranto | a detection on the steelworks is not a fire | score ≤ 0.49 | 0 | ✅ |
-| etna | with the archive's type: no vegetation fire | share kept ≤ 0.05 | 0.436 | ❌ |
-| etna | type hidden, with the mask: no vegetation fire | share kept ≤ 0.05 | 0.149 | ❌ |
+| etna | with the archive's type: no vegetation fire | share kept ≤ 0.05 | 0 | ✅ |
+| etna | type hidden, with the mask: no vegetation fire | share kept ≤ 0.05 | 0 | ✅ |
 | etna | a detection on the 2025 lava flow is not a fire | score ≤ 0.49 | 0 | ✅ |
 | tirreno | no fire found | fires ≤ 0 | 0 | ✅ |
 | tirreno | and says that it cannot prove there was none | presence_only ≥ 1 | 1 | ✅ |
@@ -1281,13 +1298,15 @@ from each source, never from FIRMS; a check that fails stays in the table.
 | san-giovanni-rotondo-2025 | natural land: a detection here can be read as a fire | score ≥ 0.5 | 1 | ✅ |
 | san-giovanni-rotondo-2025 | per cell: almost no cropland under the fire-days | cropland under the fire-days ≤ 0.1 | 0 | ✅ |
 
-**34 of 41** checks pass.
+**36 of 41** checks pass.
+
+The Etna lava flow ([#15](https://github.com/agent-engineering-studio/firms-client/issues/15))
+passes now: FIRMS types 44 % of its detections as vegetation fires, and
+the static mask learnt from the years before let 15 % through; within
+8 km of the summit of an active volcano `select()` keeps none of them.
 
 What the failures say:
 
-- **The Etna lava flow** ([#15](https://github.com/agent-engineering-studio/firms-client/issues/15)):
-  FIRMS types 44 % of its detections as vegetation fires, and the static
-  mask, learnt from the years before, still lets 15 % through.
 - **Fires on cropland** ([#17](https://github.com/agent-engineering-studio/firms-client/issues/17)):
   where EFFIS says the land was at least 90 % agricultural (CORINE),
   `classify_burning` gets 1 of 4 right. The other three come out `mixed`:
@@ -1310,7 +1329,8 @@ What the failures say:
 `trust()` scores the Etna lava flow 0, as it should, but for a reason that
 is itself wrong: the static mask learnt that cell as offshore (FIRMS
 `type` 3, 4 fire-days in 2 years). FIRMS types some detections on the
-flanks of Etna as offshore platforms.
+flanks of Etna as offshore platforms. A learnt cell keeps its own verdict;
+the volcanic rule speaks where the mask learnt nothing.
 
 Taranto's steelworks is dropped with the archive's `type`, and with the
 type hidden, as in the area API, the mask drops it too, and with it the 30
@@ -1352,7 +1372,7 @@ every change; `make bench-data` downloads and crops them again.
 | a missing year is an empty file | it is a 404 with a JSON body; an error with status 200 is caught too |
 | a bad MAP_KEY returns JSON | it is HTTP **400** with plain text `Invalid MAP_KEY.` |
 | the date in the area API ends the window | it **starts** it: `DATE .. DATE + days - 1`; without a date, the window ends today |
-| `type` 0 is always vegetation | a **lava flow** outside the volcano mask is `type` 0 too: Italy's largest 2025 "vegetation fire" event, 16-21 February, is on the flank of Etna |
+| `type` 0 is always vegetation | a **lava flow** outside the volcano mask is `type` 0 too: Italy's largest 2025 "vegetation fire" event, 16-21 February, is on the flank of Etna; `select()` now drops what is within 8 km of an active volcano |
 | near-real-time rows say what burned | the area API has **no `type`** column: a steelworks looks like a fire; use a static-source mask |
 | no hotspot means no fire | FIRMS is presence-only: clouds, smoke and the overpass time hide fires |
 
@@ -1380,11 +1400,12 @@ All checked against the live service on 3 November 2026.
 | `bulletin_facts(event, *, places, mask, anomaly, burning, region)`, `Place`, `nearest_places` | pure | the facts a bulletin may use |
 | `draft_bulletin(facts, writer, *, language, retries)` → `Bulletin`, `check_grounding` | async / pure | an LLM draft, checked against the facts |
 | `ClaudeWriter(client=None, *, model="claude-opus-5-5", effort="medium")` | extra `[claude]` | a writer on the Anthropic API |
-| `classify_burning(event, land, rules)` → `BurningVerdict`, `event_land_cover`, `BurningRules` | pure | crop burning, wildfire or other, by land cover |
+| `classify_burning(event, land, rules)` → `BurningVerdict`, `event_land_cover`, `BurningRules` | pure | crop burning, wildfire, volcanic or other, by land cover |
 | `classify_burning_async(event, land, rules)` → `BurningVerdict` | async | the same in a worker thread, for an event loop |
 | `WorldCover(source=…, year=2021)` | extra `[landcover]` | ESA WorldCover 10 m, read in place |
 | `to_geojson(hotspots)`, `to_csv(hotspots)` | pure | a GeoJSON `FeatureCollection`, a CSV of every field |
-| `select(hotspots, *, vegetation_only, min_confidence, min_confidence_pct, min_frp_mw)` | pure | keep what looks like a fire |
+| `select(hotspots, *, vegetation_only, min_confidence, min_confidence_pct, min_frp_mw, volcano_km)` | pure | keep what looks like a fire |
+| `near_volcano(lat, lon, *, radius_km)` → `NearVolcano`, `active_volcanoes()` → `tuple[Volcano, ...]` | pure | the active volcano within 8 km, from the Smithsonian GVP list |
 | `parse_csv(text)` | pure | CSV text → `list[Hotspot]` |
 | `confidence_level(raw)` | pure | MODIS % or VIIRS level → `"low"` / `"nominal"` / `"high"` |
 | `is_hotspot_csv(text)` | pure | is this a hotspot CSV, or an error page? |
@@ -1437,8 +1458,8 @@ the 2025 Italian archives.
 
 - 🌍 **More archives**: per-country files for other products, if FIRMS
   publishes them; a list of the country names FIRMS accepts.
-- 🌋 **Volcano proximity** in the static mask, and masks for more countries,
-  measured with `docs/evaluate_mask.py`.
+- 🌋 **Masks for more countries**, measured with `docs/evaluate_mask.py`;
+  the volcano radius measured on volcanoes other than Etna.
 - 📓 **Notebooks**: a national fire history, a burnt-area comparison.
 
 The full plan, including the AI features (answers for assistants, a learned

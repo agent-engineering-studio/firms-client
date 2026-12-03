@@ -33,6 +33,7 @@ from firms_client.hotspots import Hotspot, select, within
 from firms_client.reliability import LATEST, RADIUS_M, RELIABLE_FROM, trust
 from firms_client.reliability import seen as seen_share
 from firms_client.summary import ATTRIBUTION, PIXELS_NOT_FIRES, PRESENCE_ONLY, TYPE_NAMES
+from firms_client.volcanoes import VOLCANO_RADIUS_KM, VOLCANO_SOURCE, near_volcano
 
 if TYPE_CHECKING:
     from firms_client.anomaly import Anomaly
@@ -70,6 +71,31 @@ def _types(rows: Sequence[Hotspot]) -> dict[str, int]:
     return out
 
 
+def _volcano(rows: Sequence[Hotspot]) -> dict[str, Any] | None:
+    """The detections not typed static that are near an active volcano, or ``None``."""
+    names: list[str] = []
+    count = 0
+    for h in rows:
+        if h.detection_type not in (None, 0):
+            continue
+        near = near_volcano(h.latitude, h.longitude)
+        if near is not None:
+            count += 1
+            if near.volcano.name not in names:
+                names.append(near.volcano.name)
+    if not count:
+        return None
+    return {
+        "detections": count,
+        "volcanoes": names,
+        "radius_km": VOLCANO_RADIUS_KM,
+        "source": VOLCANO_SOURCE,
+        "note": f"{count} detection{'s are' if count > 1 else ' is'} near an active volcano "
+        f"({', '.join(names)}): lava and vents are hot, and they are not counted as "
+        "vegetation fires.",
+    }
+
+
 def area(
     rows: Iterable[Hotspot] | None,
     box: tuple[float, float, float, float],
@@ -88,7 +114,9 @@ def area(
     ``rows`` are what was read (a country archive, the area API), or
     ``None`` when there was nothing to read: the answer is then not
     measured. ``mask`` labels the rows without a FIRMS type (near real
-    time); ``land`` says what burnt under the largest events.
+    time); ``land`` says what burnt under the largest events. ``volcano``
+    counts the detections :func:`~firms_client.select` left out as near an
+    active volcano (``None`` when there is none).
     """
     west, south, east, north = box
     answer: dict[str, Any] = {
@@ -108,6 +136,7 @@ def area(
             "fire_days": None,
             "events": None,
             "by_type": None,
+            "volcano": None,
             "largest_events": [],
             "licence": _licence(False),
             "notes": [NOT_MEASURED, *notes],
@@ -116,6 +145,9 @@ def area(
     if mask is not None:
         inside = mask.label(inside)
     fires = select(inside)
+    volcano = _volcano(inside)
+    if volcano is not None:
+        notes.append(volcano["note"])
     events = cluster(fires, radius_m=radius_m)
     largest = []
     for e in events[:top_events]:
@@ -133,6 +165,7 @@ def area(
         "fire_days": len({h.acq_date for h in fires}),
         "events": len(events),
         "by_type": _types(inside),
+        "volcano": volcano,
         "largest_events": largest,
         "licence": _licence(land is not None),
         "notes": notes,

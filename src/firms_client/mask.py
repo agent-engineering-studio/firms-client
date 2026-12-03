@@ -15,6 +15,13 @@ A cell is *static* by one of two rules, and the mask says which:
   months of the year, the way no vegetation does: a source FIRMS labels
   ``0``. It is labelled ``STATIC_LAND_SOURCE``.
 
+A third rule is not learned: ``volcanic``. A position within
+``MaskRules.volcano_km`` of the summit of an active volcano
+(:mod:`firms_client.volcanoes`) is labelled ``ACTIVE_VOLCANO`` when its
+own cell is not static. FIRMS labels only the summit of Etna
+``type`` 1; the lava flow of February 2025 ran beyond the cells the
+archives knew.
+
 Everything else is left alone: a cell the archives never saw, or saw
 burning like vegetation, keeps ``type`` ``None``. A hotspot falls in its own
 0.01° cell; when that cell has too little history, a static neighbour
@@ -44,11 +51,13 @@ from firms_client.hotspots import (
 )
 from firms_client.retry import RetryPolicy
 from firms_client.sources import VIIRS_SNPP, ArchiveProduct, archive_years, last_archive_year
+from firms_client.summary import TYPE_NAMES
+from firms_client.volcanoes import VOLCANO_RADIUS_KM, NearVolcano, near_volcano
 
 if TYPE_CHECKING:
     import httpx
 
-Reason = Literal["labelled", "persistent"]
+Reason = Literal["labelled", "persistent", "volcanic"]
 Cell = tuple[int, int]
 
 _FORMAT = 1
@@ -56,20 +65,36 @@ _FORMAT = 1
 
 @dataclass(frozen=True, slots=True)
 class CellVerdict:
-    """Why a cell is static, and the history behind it."""
+    """Why a cell is static, and the history behind it.
+
+    A ``volcanic`` verdict is not learned from the archives: its history is
+    ``None`` (not measured) and ``volcano`` says which volcano, how far.
+    """
 
     detection_type: int
     reason: Reason
-    detections: int
-    fire_days: int
-    years: int
-    months: int
-    static_share: float
+    detections: int | None
+    fire_days: int | None
+    years: int | None
+    months: int | None
+    static_share: float | None
+    volcano: NearVolcano | None = None
+
+    def describe(self) -> str:
+        """The verdict in words: ``active volcano: 1005 fire-days over 14 years …``."""
+        if self.volcano is not None:
+            return self.volcano.describe()
+        name = TYPE_NAMES.get(self.detection_type, "static").replace("_", " ")
+        return f"{name}: {self.fire_days} fire-days over {self.years} years in the archives"
 
 
 @dataclass(frozen=True, slots=True)
 class MaskRules:
-    """The thresholds :func:`build_static_mask` applies; kept with the mask."""
+    """The thresholds :func:`build_static_mask` applies; kept with the mask.
+
+    ``volcano_km`` is applied when the mask is read (:meth:`StaticMask.verdict_at`),
+    not learned; ``None`` turns the volcanic rule off.
+    """
 
     cell_deg: float = 0.01
     min_detections: int = 3
@@ -77,6 +102,7 @@ class MaskRules:
     persistent_fire_days: int = 30
     persistent_years: int = 6
     persistent_months: int = 8
+    volcano_km: float | None = VOLCANO_RADIUS_KM
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,8 +122,9 @@ class StaticMask:
     def verdict(self, h: Hotspot) -> CellVerdict | None:
         """The static verdict for a hotspot's position, or ``None``.
 
-        Its own cell decides when the archives saw it often enough; otherwise
-        the most active static neighbour, if any.
+        Its own cell decides when it is static; then an active volcano
+        within ``rules.volcano_km`` (``volcanic``); then, when the archives
+        did not see the cell often enough, the most active static neighbour.
         """
         return self.verdict_at(h.latitude, h.longitude)
 
@@ -106,6 +133,10 @@ class StaticMask:
         y, x = self.cell_of(latitude, longitude)
         if (y, x) in self.cells:
             return self.cells[(y, x)]
+        if self.rules.volcano_km is not None:
+            near = near_volcano(latitude, longitude, radius_km=self.rules.volcano_km)
+            if near is not None:
+                return CellVerdict(ACTIVE_VOLCANO, "volcanic", None, None, None, None, None, near)
         if (y, x) in self.known:
             return None
         neighbours = [
@@ -113,7 +144,7 @@ class StaticMask:
             for c in ((y + dy, x + dx) for dy in (-1, 0, 1) for dx in (-1, 0, 1))
             if c in self.cells
         ]
-        return max(neighbours, key=lambda v: v.fire_days, default=None)
+        return max(neighbours, key=lambda v: v.fire_days or 0, default=None)
 
     def label(
         self,
@@ -217,19 +248,17 @@ def build_static_mask(
         share = sum(static.values()) / typed if typed else 0.0
         years = len({d.year for d in seen})
         months = len({d.month for d in seen})
-        common = {"detections": n, "fire_days": len(seen), "years": years, "months": months}
+        history = (n, len(seen), years, months, round(share, 3))
         if typed and share >= rules.min_static_share:
             kind = static.most_common(1)[0][0]
             assert kind is not None
-            cells[cell] = CellVerdict(kind, "labelled", static_share=round(share, 3), **common)
+            cells[cell] = CellVerdict(kind, "labelled", *history)
         elif (
             len(seen) >= rules.persistent_fire_days
             and years >= rules.persistent_years
             and months >= rules.persistent_months
         ):
-            cells[cell] = CellVerdict(
-                STATIC_LAND_SOURCE, "persistent", static_share=round(share, 3), **common
-            )
+            cells[cell] = CellVerdict(STATIC_LAND_SOURCE, "persistent", *history)
     return StaticMask(cells=cells, rules=rules, known=frozenset(known), meta=dict(meta or {}))
 
 
