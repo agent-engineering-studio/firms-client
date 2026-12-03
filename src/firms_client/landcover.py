@@ -26,15 +26,18 @@ map says under the pixels, and the thresholds are in :class:`BurningRules`.
 :class:`WorldCover` reads ESA WorldCover 10 m (2021, v200), open data under
 CC BY 4.0, straight from its public bucket with HTTP range requests: only
 the blocks under the hotspots are fetched, about half a second for each new
-block. For thousands of events, copy the tiles you need and pass their
-directory as ``source``. It needs the ``landcover``
+block. For thousands of events, download the whole tiles first
+(:func:`~firms_client.download_worldcover`) and pass their directory as
+``source``. It needs the ``landcover``
 extra (``rasterio``); any object with a ``shares`` method will do instead.
 """
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import math
+import threading
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Protocol
@@ -220,14 +223,38 @@ def classify_burning(
     return BurningVerdict(kind, reason, named, sampled)
 
 
+async def classify_burning_async(
+    event: FireEvent,
+    land: LandCover,
+    rules: BurningRules | None = None,
+    *,
+    sample: int = 10,
+    radius_m: float = 190.0,
+) -> BurningVerdict:
+    """:func:`classify_burning` in a worker thread (``asyncio.to_thread``), for async code.
+
+    The reads of :class:`WorldCover` block (about 0.45 s for each new block
+    of the bucket, about a millisecond on a local tile): awaiting this keeps
+    the event loop free. Calls may be gathered on one :class:`WorldCover`,
+    which reads one at a time; they gain no speed from it, only a loop that
+    is not blocked.
+    """
+    return await asyncio.to_thread(
+        classify_burning, event, land, rules, sample=sample, radius_m=radius_m
+    )
+
+
 class WorldCover:
     """ESA WorldCover 10 m, read in place from its public bucket (or a local copy).
 
     ``source`` is the bucket URL, or a local directory holding the tiles
     under the same names (``v200/2021/map/ESA_WorldCover_10m_2021_v200_N36E012_Map.tif``).
     Tiles are opened once and kept open; use it as a context manager, or
-    call :meth:`close`. Reads are blocking; run them in a thread from async
-    code (``asyncio.to_thread``).
+    call :meth:`close`. Reads are blocking; from async code use
+    :func:`classify_burning_async`, or ``asyncio.to_thread``. One read runs
+    at a time (a GDAL dataset is not safe across threads), so threads may
+    share it. :func:`~firms_client.download_worldcover` fetches the whole
+    tiles of a box into the data directory.
     """
 
     def __init__(self, source: str = WORLDCOVER_URL, *, year: int = 2021) -> None:
@@ -238,6 +265,7 @@ class WorldCover:
         self.version = "v200" if year == 2021 else "v100"
         self._open: dict[str, DatasetReader | None] = {}
         self._env: Any = None
+        self._lock = threading.Lock()
 
     @classmethod
     def synced(cls, directory: Path | None = None, *, year: int = 2021) -> WorldCover:
@@ -270,6 +298,10 @@ class WorldCover:
         self, latitude: float, longitude: float, radius_m: float = 190.0
     ) -> dict[int, float]:
         """Class shares in the square around a position; ``{}`` where there is no tile or data."""
+        with self._lock:
+            return self._shares(latitude, longitude, radius_m)
+
+    def _shares(self, latitude: float, longitude: float, radius_m: float) -> dict[int, float]:
         import numpy as np
         from rasterio.errors import WindowError
         from rasterio.windows import Window, from_bounds
@@ -322,17 +354,18 @@ class WorldCover:
 
     def close(self) -> None:
         """Close the open tiles."""
-        for dataset in self._open.values():
-            if dataset is not None:
-                dataset.close()
-        self._open.clear()
-        if self._env is not None:
-            from rasterio.errors import EnvError
+        with self._lock:
+            for dataset in self._open.values():
+                if dataset is not None:
+                    dataset.close()
+            self._open.clear()
+            if self._env is not None:
+                from rasterio.errors import EnvError
 
-            # Opened in another thread (asyncio.to_thread): GDAL's environment is per thread.
-            with contextlib.suppress(EnvError):
-                self._env.__exit__(None, None, None)
-            self._env = None
+                # Opened in another thread (asyncio.to_thread): GDAL's environment is per thread.
+                with contextlib.suppress(EnvError):
+                    self._env.__exit__(None, None, None)
+                self._env = None
 
     def __enter__(self) -> WorldCover:
         return self
